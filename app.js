@@ -206,16 +206,18 @@
     }).join('');
     html += '<button class="tab" role="tab" data-tab="money" aria-selected="' + (ui.tab === 'money') + '">💷 Money</button>';
     html += '<button class="tab" role="tab" data-tab="search" aria-selected="' + (ui.tab === 'search') + '">🔎 Search shops</button>';
+    if ((state.archive || []).length) html += '<button class="tab" role="tab" data-tab="past" aria-selected="' + (ui.tab === 'past') + '">📜 Past years</button>';
     $('#tabs').innerHTML = html;
   }
 
   function render() {
-    if (ui.tab !== 'money' && ui.tab !== 'search' && !getKid(ui.tab)) ui.tab = state.kids[0].id;
+    if (ui.tab !== 'money' && ui.tab !== 'search' && !(ui.tab === 'past' && (state.archive || []).length) && !getKid(ui.tab)) ui.tab = state.kids[0].id;
     renderTabs();
     var a = document.activeElement, fk = a && a.getAttribute && a.getAttribute('data-kf'), fkid = fk && a.getAttribute('data-kid');
     var m = $('#main');
     if (ui.tab === 'money') m.innerHTML = renderMoney();
     else if (ui.tab === 'search') m.innerHTML = renderSearch();
+    else if (ui.tab === 'past') m.innerHTML = renderPast();
     else m.innerHTML = renderKid(getKid(ui.tab));
     if (fk) { var re = $('[data-kf="' + fk + '"][data-kid="' + fkid + '"]'); if (re) re.focus(); }
   }
@@ -409,6 +411,26 @@
       '<li>Use the 💷 Money tab’s “I have £X now” box on payday to see what fits.</li>' +
       '<li>Export a backup now and then; data lives only in this browser.</li>' +
       '<li>On a phone, use your browser’s “Add to Home Screen” to open it like an app.</li></ul></section>';
+  }
+
+  // ---------- past years (read-only archive)
+  function renderPast() {
+    return (state.archive || []).slice().reverse().map(function (y, n) {
+      var all = bought(y.items);
+      return '<section class="card"><details' + (n === 0 ? ' open' : '') + '><summary><h2 style="display:inline-flex">📜 Christmas ' + esc(y.year) + '</h2></summary>' +
+        '<p class="muted small">Read-only. ' + all.length + ' present' + (all.length === 1 ? '' : 's') + ' bought, ' + gbp(sum(all), anyEstimate(all)) + ' in total.</p>' +
+        y.kids.map(function (k) {
+          var its = bought(y.items.filter(function (i) { return i.kidId === k.id; })), left = y.items.filter(function (i) { return i.kidId === k.id; }).length - its.length;
+          return '<h3 style="margin:12px 0 6px">' + esc(k.name) + ' <span class="muted small">' + its.length + ' present' + (its.length === 1 ? '' : 's') + ', ' + gbp(sum(its), anyEstimate(its)) + (num(k.budget) != null ? ' of ' + gbp(num(k.budget)) + ' budget' : '') + '</span></h3>' +
+            '<div class="items">' + (its.length ? its.map(function (i) {
+              var link = safeUrl(i.link);
+              return '<div class="item"><div class="pri">' + (PRI[i.priority] || '') + '</div><div class="body"><div><div class="nm">' + (link ? '<a href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">' + esc(i.name) + '</a>' : esc(i.name)) + '</div>' +
+                '<div class="meta">' + (i.shop ? '<span>🏬 ' + esc(i.shop) + '</span>' : '') + (i.notes ? '<span>📝 ' + esc(i.notes) + '</span>' : '') + '</div></div></div>' +
+                '<div class="side"><span class="price">' + (num(i.price) == null ? '<span class="muted">£?</span>' : gbp(i.price, i.estimate)) + '</span><span class="status st-' + esc(i.status) + '">' + esc(i.status) + '</span></div></div>';
+            }).join('') : '<div class="empty">Nothing bought.</div>') + '</div>' +
+            (left > 0 ? '<p class="muted small">' + left + ' idea' + (left === 1 ? '' : 's') + ' not bought.</p>' : '');
+        }).join('') + '</details></section>';
+    }).join('');
   }
 
   // ---------- item dialog
@@ -775,12 +797,44 @@
   document.addEventListener('toggle', function (e) { var d = e.target; if (d.getAttribute && d.getAttribute('data-profile')) ui.profileOpen[d.getAttribute('data-profile')] = d.open; }, true);
 
   // ---------- backup
-  $('#exportBtn').addEventListener('click', function () {
+  function exportBackup() {
     var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
     a.download = 'gift-tracker-backup-' + new Date().toISOString().slice(0, 10) + '.json';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
     toast('Backup downloaded ⬇️');
+  }
+  $('#exportBtn').addEventListener('click', exportBackup);
+
+  // ---------- start a new year: archive this year's list, keep the kids
+  // The year the current list is for: set when a new year is started, otherwise worked out from today (Jan-Jun = last Christmas).
+  function listYear() { var d = new Date(); return state.year || (d.getMonth() < 6 ? d.getFullYear() - 1 : d.getFullYear()); }
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  var yearDlg = $('#yearDialog');
+  $('#newYearBtn').addEventListener('click', function () {
+    var y = listYear(), b = bought(state.items), open = planned(state.items).length;
+    $('#yearDialogTitle').textContent = 'Start Christmas ' + (y + 1) + '?';
+    $('#yearInfo').innerHTML = '<p>This is what will happen:</p><ul style="margin:6px 0;padding-left:18px">' +
+      '<li>This year’s list (' + state.items.length + ' item' + (state.items.length === 1 ? '' : 's') + ', ' + b.length + ' bought for ' + gbp(sum(b), anyEstimate(b)) + ') is kept as <b>Christmas ' + y + '</b>, read-only, under 📜 Past years.</li>' +
+      '<li>' + esc(state.kids.map(function (k) { return k.name; }).join(', ')) + ' carry over with their ages, interests, notes and budgets.</li>' +
+      '<li>The new list starts empty' + (open ? ', unless you carry over the ideas below' : '') + '.</li></ul>' +
+      '<p class="muted small">Nothing changes until you tap Start. Download a backup first if you want a copy of this year.</p>';
+    $('#carryRow').hidden = !open;
+    $('#carryCount').textContent = open + ' idea' + (open === 1 ? '' : 's');
+    $('#carryIdeas').checked = false;
+    if (yearDlg.showModal) yearDlg.showModal(); else yearDlg.setAttribute('open', '');
+  });
+  function closeYear() { if (yearDlg.close) yearDlg.close(); else yearDlg.removeAttribute('open'); }
+  $('#yearExportBtn').addEventListener('click', exportBackup);
+  $('#yearCancelBtn').addEventListener('click', closeYear);
+  $('#yearStartBtn').addEventListener('click', function () {
+    var y = listYear(), carry = $('#carryIdeas').checked;
+    var archive = (state.archive || []).slice();
+    archive.push({ year: y, archived: Date.now(), kids: copy(state.kids), items: copy(state.items) });
+    var keep = carry ? copy(planned(state.items)).map(function (i) { i.id = uid(); return i; }) : [];
+    state.archive = archive; state.items = keep; state.year = y + 1; state.settings.cash = '';
+    save(); closeYear(); ui.tab = state.kids[0].id; render(); window.scrollTo({ top: 0 });
+    toast('Christmas ' + (y + 1) + ' started 🎄 ' + y + ' is under 📜 Past years');
   });
   function importFile(file) {
     var r = new FileReader();

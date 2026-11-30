@@ -7,7 +7,7 @@
 <meta name="description" content="Track Christmas presents for Joshua, Jude and Joey: ideas, saved items, budgets and what's bought.">
 <meta name="theme-color" content="#0e0f11">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <header class="top">
@@ -31,6 +31,7 @@
     <button class="btn ghost" id="exportBtn">⬇️ Export backup</button>
     <label class="btn ghost" for="importFile">⬆️ Import backup</label>
     <input type="file" id="importFile" accept="application/json,.json" hidden>
+    <button class="btn ghost" id="newYearBtn">🎄 Start a new year</button>
   </div>
   <p class="muted small">Everything is saved on this device only (browser storage). No accounts, no tracking. Export a backup now and then, especially before switching phones.</p>
 </footer>
@@ -84,9 +85,23 @@
   </form>
 </dialog>
 
+<dialog id="yearDialog">
+  <div class="dlg">
+    <h3 id="yearDialogTitle">Start a new year?</h3>
+    <div id="yearInfo" class="small"></div>
+    <label id="carryRow" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="carryIdeas" style="width:auto"> Carry over the <span id="carryCount"></span> not bought yet</label>
+    <div class="dlg-actions">
+      <button type="button" class="btn ghost" id="yearExportBtn">⬇️ Download backup</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn ghost" id="yearCancelBtn">Cancel</button>
+      <button type="button" class="btn primary" id="yearStartBtn">Start</button>
+    </div>
+  </div>
+</dialog>
+
 <div id="toast" class="toast" role="status"></div>
 
-<script src="catalogue.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="catalogue.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

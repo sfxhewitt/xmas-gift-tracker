@@ -14,6 +14,7 @@ A small, phone-friendly web app for planning and tracking Christmas presents for
 - **Fairness view** on the Money tab: presents and spend per kid, side by side.
 - **Optional own fetcher:** `worker/worker.js` is a small Cloudflare Worker that fetches shop pages more reliably than the public relays. Deploy it, then set `FETCHER_URL` in `app.js`.
 - **Christmas countdown**, with dark and light themes.
+- **Start a new year:** the 🎄 button at the bottom keeps this year as a read-only "Christmas 2026" under 📜 Past years (what each kid got and the total), carries the kids, budgets and interests over, and lets you bring the unbought ideas along or leave them. It explains what will happen and offers a backup first; nothing changes until you tap Start.
 - **Backups:** everything is saved in this browser (localStorage). Use **Export backup** / **Import backup** (JSON) to keep a copy or move it to another device.
 
 ## Files
