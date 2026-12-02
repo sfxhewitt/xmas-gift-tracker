@@ -268,11 +268,14 @@
         ['price', 'ship', 'total'].forEach(function (f) { if (o[f] != null) ex[f] = o[f]; });
         if (!ex.guess && o.guess) { ex.guess = o.guess; ex.why = o.why; ex.sure = o.sure; }
         var it = orderItem(ex); if (it && num(it.price) == null && ex.price != null) it.price = ex.price;
+        // "confirmed" means Danny said who it's for: file it if it's still waiting or only my guess.
+        var cp = raw.confirmed && o.guess && !NOT_GIFT.test(o.guess) ? findPerson(o.guess) : null;
+        if (cp && !ex.notGift && (!it || it.guessed)) { ex.guess = o.guess; ex.why = o.why; placeOrder(ex, cp, false); res.placed++; }
         res.updated++; return;
       }
       state.orders.push(o); res.added++;
-      var p = o.sure && o.guess && !NOT_GIFT.test(o.guess) ? findPerson(o.guess) : null;
-      if (p) { placeOrder(o, p, true); res.placed++; }
+      var p = (o.sure || raw.confirmed) && o.guess && !NOT_GIFT.test(o.guess) ? findPerson(o.guess) : null;
+      if (p) { placeOrder(o, p, !raw.confirmed); res.placed++; }
     });
     save();
     return res;
