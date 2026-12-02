@@ -7,7 +7,11 @@
   var STATUSES = ['Idea', 'Saved', 'Bought', 'Wrapped'];
   var PRI = { 1: '🔥', 2: '⭐', 3: '🙂' };
   var PRI_LABEL = { 1: 'Must-have', 2: 'Really want', 3: 'Nice to have' };
-  var KID_COLOURS = ['var(--josh)', 'var(--jude)', 'var(--joey)', '#c084fc', '#f472b6'];
+  var KID_COLOURS = ['var(--josh)', 'var(--jude)', 'var(--joey)', '#c084fc', '#f472b6', '#fb923c', '#2dd4bf', '#a3e635'];
+  // Orders brought in from emails (see ORDERS.md). Delivery steps, in order, plus the two dead ends.
+  var ORDER_STEPS = ['Ordered', 'Delayed', 'Dispatched', 'Delivered', 'Cancelled', 'Refunded'];
+  var ORDER_ICON = { Ordered: '🧾', Delayed: '⏸️', Dispatched: '🚚', Delivered: '📬', Cancelled: '✖️', Refunded: '↩️' };
+  var NOT_GIFT = /^(none|no one|nobody|not a gift|me|myself|you|self)$/i;
 
   var SHOPS = [
     { id: 'amazon', name: 'Amazon', url: function (q) { return 'https://www.amazon.co.uk/s?k=' + enc(q); }, host: /amazon\.|amzn\.|a\.co$/ },
@@ -109,6 +113,7 @@
         { id: uid(), kidId: josh, name: 'White desk', link: '', price: null, shop: '', notes: 'Asked for this for Christmas. Needs room for a 32" monitor.', priority: 1, status: 'Saved', created: Date.now() },
         { id: uid(), kidId: josh, name: 'Desk mat (XXL)', link: '', price: null, shop: '', notes: 'Asked for this for Christmas. White would match the desk.', priority: 1, status: 'Saved', created: Date.now() + 1 }
       ],
+      orders: [],
       dismissed: {},
       settings: { theme: '', tab: '', cash: '' }
     };
@@ -119,6 +124,7 @@
   }
   function fix(s) {
     s.dismissed = s.dismissed || {}; s.settings = s.settings || {};
+    s.orders = Array.isArray(s.orders) ? s.orders.filter(function (o) { return o && o.key && o.name; }) : [];
     s.items.forEach(function (i) { delete i.fetching; i.priority = +i.priority || 2; if (STATUSES.indexOf(i.status) < 0) i.status = 'Saved'; });
     s.kids.forEach(function (k) { k.interests = Array.isArray(k.interests) ? k.interests : []; });
     return s;
@@ -126,7 +132,7 @@
   var state = load();
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast('⚠️ Could not save (storage full or private mode)'); } }
 
-  var ui = { tab: state.settings.tab || state.kids[0].id, filter: {}, ideaShow: {}, ideaTag: {}, ideaMax: {}, shuffle: {}, profileOpen: {} };
+  var ui = { tab: state.settings.tab || state.kids[0].id, filter: {}, ideaShow: {}, ideaTag: {}, ideaMax: {}, shuffle: {}, profileOpen: {}, whoOther: {}, reassign: {} };
 
   // ---------- catalogue
   var CATALOGUE = (window.GIFT_CATALOGUE || []).map(function (r, i) {
@@ -196,6 +202,113 @@
   function anyEstimate(items) { return items.some(function (i) { return i.estimate && num(i.price) != null; }); }
   function budgetRemaining(kid) { var b = num(kid.budget); if (b == null) return null; return b - sum(bought(kidItems(kid))); }
 
+  // ---------- people (the kids, plus anyone added for orders, e.g. Shell)
+  function isKid(p) { return !p.adult; }
+  function findPerson(name) {
+    var n = norm(name); if (!n) return null;
+    return state.kids.filter(function (k) { return norm(k.name) === n || norm(k.nick) === n; })[0] ||
+      state.kids.filter(function (k) { return norm(k.name).split(' ')[0] === n.split(' ')[0]; })[0] || null;
+  }
+  function addPerson(name) {
+    name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 30);
+    if (!name) return null;
+    var ex = findPerson(name); if (ex) return ex;
+    var p = { id: uid() + 'p', name: cap(name), nick: '', age: '', budget: '', interests: [], notes: '', adult: true };
+    state.kids.push(p); return p;
+  }
+
+  // ---------- orders from emails
+  // An order line is "sorted" when a gift-list item points at it (item.order === order.key),
+  // so moving or deleting that item in a person's list is all it takes to re-sort it.
+  function orderKey(o) { return o.id ? String(o.id) : [norm(o.shop), String(o.order || '').trim(), norm(o.name).slice(0, 48)].join('|'); }
+  function orderItem(o) { for (var i = 0; i < state.items.length; i++) if (state.items[i].order === o.key) return state.items[i]; return null; }
+  function getOrder(key) { for (var i = 0; i < state.orders.length; i++) if (state.orders[i].key === key) return state.orders[i]; return null; }
+  function unsortedOrders() { return state.orders.filter(function (o) { return !o.notGift && !orderItem(o); }); }
+  function isoDay(v) { var s = String(v || '').trim(); return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : ''; }
+  function shortDate(v) {
+    var d = isoDay(v); if (!d) return '';
+    var x = new Date(d + 'T12:00:00');
+    return isNaN(x) ? '' : x.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  }
+  function cleanOrder(r) {
+    var o = {
+      shop: String(r.shop || '').trim().slice(0, 60), order: String(r.order || '').trim().slice(0, 40),
+      date: isoDay(r.date), name: String(r.name || '').replace(/\s+/g, ' ').trim().slice(0, 160),
+      qty: Math.max(1, Math.round(+r.qty || 1)), price: num(r.price), ship: num(r.ship), total: num(r.total),
+      status: ORDER_STEPS.indexOf(r.status) >= 0 ? r.status : 'Ordered', eta: isoDay(r.eta),
+      track: safeUrl(r.track || ''), link: safeUrl(r.link || ''), mail: safeUrl(r.mail || ''), image: safeUrl(r.image || ''),
+      guess: String(r.guess || '').trim().slice(0, 30), why: String(r.why || '').trim().slice(0, 140), sure: !!r.sure,
+      added: Date.now()
+    };
+    o.key = orderKey({ id: r.id, shop: o.shop, order: o.order, name: o.name });
+    return o;
+  }
+  // Puts an order on a person's gift list as Bought (or moves it there if it's already on someone's).
+  function placeOrder(o, person, guessed) {
+    var it = orderItem(o);
+    if (it) { it.kidId = person.id; it.guessed = !!guessed; }
+    else {
+      it = { id: uid(), kidId: person.id, name: o.name, link: o.link || '', price: o.price, shop: o.shop, notes: '', priority: 2,
+        status: 'Bought', order: o.key, guessed: !!guessed, created: Date.now() };
+      if (o.image) it.image = o.image;
+      state.items.push(it);
+    }
+    o.notGift = false;
+    return it;
+  }
+  function mergeOrders(list) {
+    var res = { added: 0, updated: 0, placed: 0 };
+    (list || []).forEach(function (raw) {
+      if (!raw || typeof raw !== 'object' || !raw.name) return;
+      var o = cleanOrder(raw), ex = getOrder(o.key);
+      if (ex) {
+        // Newer emails move the delivery on; who it's for stays as you set it.
+        if (ORDER_STEPS.indexOf(o.status) > ORDER_STEPS.indexOf(ex.status) || o.status === 'Delivered') ex.status = o.status;
+        ['eta', 'track', 'link', 'mail', 'image', 'date'].forEach(function (f) { if (o[f]) ex[f] = o[f]; });
+        ['price', 'ship', 'total'].forEach(function (f) { if (o[f] != null) ex[f] = o[f]; });
+        if (!ex.guess && o.guess) { ex.guess = o.guess; ex.why = o.why; ex.sure = o.sure; }
+        var it = orderItem(ex); if (it && num(it.price) == null && ex.price != null) it.price = ex.price;
+        res.updated++; return;
+      }
+      state.orders.push(o); res.added++;
+      var p = o.sure && o.guess && !NOT_GIFT.test(o.guess) ? findPerson(o.guess) : null;
+      if (p) { placeOrder(o, p, true); res.placed++; }
+    });
+    save();
+    return res;
+  }
+  // Accepts a whole import link or just the code after "#orders=". "z." codes are deflate-compressed.
+  function decodeOrders(text) {
+    var code = String(text || '').trim(), m = code.match(/orders=([A-Za-z0-9._-]+)/);
+    if (m) code = m[1];
+    code = code.replace(/\s+/g, '');
+    if (!/^(z\.)?[A-Za-z0-9_-]{8,}$/.test(code)) return Promise.reject(new Error('not a code'));
+    var zipped = code.slice(0, 2) === 'z.'; if (zipped) code = code.slice(2);
+    var b = code.replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '=';
+    var bin = atob(b), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    var textP = zipped ? (window.DecompressionStream ? new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text() : Promise.reject(new Error('This browser can’t unzip the code'))) :
+      Promise.resolve(new TextDecoder().decode(bytes));
+    return textP.then(function (t) {
+      var d = JSON.parse(t), list = Array.isArray(d) ? d : d && d.orders;
+      if (!Array.isArray(list)) throw new Error('no orders');
+      return list;
+    });
+  }
+  function importOrders(text, fromLink) {
+    return decodeOrders(text).then(function (list) {
+      // Looks like a never-used copy (only the two starter items, no ages or budgets): the link may have opened in another browser.
+      var fresh = state.orders.length === 0 && state.items.length <= 2 && state.items.every(function (i) { return /^(White desk|Desk mat \(XXL\))$/.test(i.name); }) &&
+        state.kids.every(function (k) { return k.age === '' && k.budget === ''; });
+      var r = mergeOrders(list), need = unsortedOrders().length;
+      ui.tab = 'orders'; state.settings.tab = 'orders'; save(); render(); window.scrollTo({ top: 0 });
+      var msg = r.added ? '📦 ' + r.added + ' new order' + (r.added === 1 ? '' : 's') + (r.updated ? ', ' + r.updated + ' updated' : '') : r.updated ? '📦 ' + r.updated + ' order' + (r.updated === 1 ? '' : 's') + ' updated' : 'No orders in that code';
+      toast(msg + (need ? ' · ' + need + ' need you to say who' : ''));
+      ui.freshImport = !!(fromLink && fresh && r.added);
+      if (ui.freshImport) render();
+    }, function () { toast('⚠️ That isn’t an orders link or code'); });
+  }
+
   // ---------- rendering
   function kidColour(kid) { return KID_COLOURS[state.kids.indexOf(kid) % KID_COLOURS.length]; }
   function kidLabel(kid) { return kid.name + (kid.nick ? ' (' + kid.nick + ')' : ''); }
@@ -204,17 +317,21 @@
     var html = state.kids.map(function (k) {
       return '<button class="tab" role="tab" data-tab="' + k.id + '" aria-selected="' + (ui.tab === k.id) + '"><span class="dot" style="background:' + kidColour(k) + '"></span>' + esc(k.name) + '</button>';
     }).join('');
+    var need = unsortedOrders().length;
+    html += '<button class="tab" role="tab" data-tab="orders" aria-selected="' + (ui.tab === 'orders') + '">📦 Orders' + (need ? ' <span class="badge">' + need + '</span>' : '') + '</button>';
     html += '<button class="tab" role="tab" data-tab="money" aria-selected="' + (ui.tab === 'money') + '">💷 Money</button>';
     html += '<button class="tab" role="tab" data-tab="search" aria-selected="' + (ui.tab === 'search') + '">🔎 Search shops</button>';
     $('#tabs').innerHTML = html;
   }
 
   function render() {
-    if (ui.tab !== 'money' && ui.tab !== 'search' && !getKid(ui.tab)) ui.tab = state.kids[0].id;
+    if (ui.tab !== 'money' && ui.tab !== 'search' && ui.tab !== 'orders' && !getKid(ui.tab)) ui.tab = state.kids[0].id;
     renderTabs();
+    $('.sub').textContent = state.kids.map(function (k) { return k.name; }).join(' · ');
     var a = document.activeElement, fk = a && a.getAttribute && a.getAttribute('data-kf'), fkid = fk && a.getAttribute('data-kid');
     var m = $('#main');
     if (ui.tab === 'money') m.innerHTML = renderMoney();
+    else if (ui.tab === 'orders') m.innerHTML = renderOrders();
     else if (ui.tab === 'search') m.innerHTML = renderSearch();
     else m.innerHTML = renderKid(getKid(ui.tab));
     if (fk) { var re = $('[data-kf="' + fk + '"][data-kid="' + fkid + '"]'); if (re) re.focus(); }
@@ -243,7 +360,7 @@
     var counts = {}; STATUSES.forEach(function (s) { counts[s] = its.filter(function (i) { return i.status === s; }).length; });
     var shown = its.filter(function (i) { return f === 'All' || (f === 'To buy' ? (i.status === 'Idea' || i.status === 'Saved') : i.status === f); })
       .sort(function (a, b) { return STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status) || a.priority - b.priority || (a.created || 0) - (b.created || 0); });
-    var needsProfile = !kid.interests.length || kid.age === '';
+    var needsProfile = isKid(kid) && (!kid.interests.length || kid.age === '');
     var h = '';
     h += '<section class="card"><div class="kid-head"><div class="avatar" style="background:' + kidColour(kid) + '">' + esc((kid.name || '?')[0]) + '</div>' +
       '<div><h2>' + esc(kidLabel(kid)) + '</h2><div class="muted small">' + (kid.age !== '' ? 'Age ' + esc(kid.age) + ' · ' : '') + its.length + ' item' + (its.length === 1 ? '' : 's') + ' · ' + (counts.Bought + counts.Wrapped) + ' bought</div></div></div>' +
@@ -262,6 +379,7 @@
       '<div class="tags">' + SUGGESTED_INTERESTS.filter(function (s) { return kid.interests.map(norm).indexOf(norm(s)) < 0; }).slice(0, 14).map(function (s) {
         return '<span class="tag suggest" data-act="quickInterest" data-kid="' + kid.id + '" data-v="' + esc(s) + '">+ ' + esc(s) + '</span>'; }).join('') + '</div>' +
       '<label>Notes<textarea data-kf="notes" data-kid="' + kid.id + '" rows="2" maxlength="600" placeholder="Sizes, wishes, things they already have…">' + esc(kid.notes) + '</textarea></label>' +
+      (isKid(kid) ? '' : '<div class="btns"><button class="btn sm danger ghost" data-act="removePerson" data-kid="' + kid.id + '">Remove ' + esc(kid.name) + ' from the tracker</button></div>') +
       '</details></section>';
 
     // list
@@ -275,7 +393,8 @@
       '<div class="items">' + (shown.length ? shown.map(function (i) { return itemRow(i, false); }).join('') :
         '<div class="empty">Nothing here yet. Paste a product link above, or tap <b>Find ideas</b> below.</div>') + '</div></section>';
 
-    // ideas
+    // ideas (the catalogue is for kids, so grown-ups added for orders skip it)
+    if (!isKid(kid)) return h;
     var all = ideasFor(kid), n = ui.ideaShow[kid.id] || 12, list = all.slice(0, n);
     var tags = kidTags(kid);
     h += '<section class="card" id="ideasCard"><h2>✨ Find ideas <span class="right"><button class="btn sm" data-act="shuffle" data-kid="' + kid.id + '">🔀 Shuffle</button></span></h2>' +
@@ -315,14 +434,22 @@
       '<div><div class="nm">' + (link ? '<a href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">' + esc(i.name) + '</a>' : esc(i.name)) + '</div>' +
       '<div class="meta">' + (money && kid ? '<span style="color:' + kidColour(kid) + ';font-weight:700">' + esc(kid.name) + '</span>' : '') +
       (i.shop ? '<span>🏬 ' + esc(i.shop) + '</span>' : '') +
-      (!link ? '<a target="_blank" rel="noopener noreferrer" href="' + esc(SHOPS[6].url(q)) + '">🔎 find prices</a>' : '') +
-      (i.fetching ? '<span class="fetching">⏳ getting details…</span>' : '') +
+      (!link && !i.order ? '<a target="_blank" rel="noopener noreferrer" href="' + esc(SHOPS[6].url(q)) + '">🔎 find prices</a>' : '') +
+      (i.fetching ? '<span class="fetching">⏳ getting details…</span>' : '') + orderBadge(i) +
       (i.notes ? '<span>📝 ' + esc(i.notes) + '</span>' : '') + '</div></div></div>' +
       '<div class="side"><span class="price">' + (num(i.price) == null ? '<span class="muted">£?</span>' : gbp(i.price, i.estimate)) + '</span>' +
       '<div style="display:flex;gap:6px;align-items:center">' +
       (money ? '<button class="btn sm green" data-act="markBought" data-id="' + i.id + '">✓ Bought</button>' :
         '<button class="status st-' + i.status + '" data-act="cycle" data-id="' + i.id + '" title="Tap to change status">' + i.status + '</button>') +
       '<button class="btn sm ghost" data-act="edit" data-id="' + i.id + '" aria-label="Edit">✏️</button></div></div></div>';
+  }
+
+  // Delivery status, plus a nudge when the person was my guess and hasn't been checked yet.
+  function orderBadge(i) {
+    var o = i.order && getOrder(i.order); if (!o) return '';
+    var eta = o.status !== 'Delivered' && o.eta ? ' · due ' + shortDate(o.eta) : '';
+    return '<span class="ost ost-' + o.status + '">' + ORDER_ICON[o.status] + ' ' + o.status + eta + '</span>' +
+      (i.guessed ? '<button class="linkish" data-act="goOrders">🤔 my guess, check</button>' : '');
   }
 
   function renderMoney() {
@@ -332,7 +459,7 @@
       return { k: k, p: p, b: b, bud: bud, left: left, bn: unpriced(bought(its)), be: anyEstimate(bought(its)) };
     });
     var T = rows.reduce(function (t, r) { t.p += r.p; t.b += r.b; t.bn += r.bn; t.be = t.be || r.be; if (r.bud != null) { t.bud += r.bud; t.left += r.left; t.hasBud = true; } return t; }, { p: 0, b: 0, bud: 0, left: 0, hasBud: false, bn: 0, be: false });
-    var h = '<section class="card"><h2>💷 Money overview</h2><div style="overflow-x:auto"><table class="sum"><thead><tr><th>Kid</th><th>Budget</th><th>Bought</th><th>To buy</th><th>Left after plan</th></tr></thead><tbody>' +
+    var h = '<section class="card"><h2>💷 Money overview</h2><div style="overflow-x:auto"><table class="sum"><thead><tr><th>Who</th><th>Budget</th><th>Bought</th><th>To buy</th><th>Left after plan</th></tr></thead><tbody>' +
       rows.map(function (r) {
         return '<tr><td><span class="dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + kidColour(r.k) + '"></span> ' + esc(r.k.name) + '</td><td>' + (r.bud == null ? '—' : gbp(r.bud)) + '</td><td>' + gbp(r.b, r.be) + '</td><td>' + gbp(r.p) + '</td><td class="' + (r.left != null && r.left < 0 ? 'over' : '') + '">' + (r.left == null ? '—' : gbp(r.left)) + '</td></tr>';
       }).join('') +
@@ -341,7 +468,7 @@
       '<p class="muted small">Left after plan only counts kids with a budget set. Everything = ' + gbp(T.p + T.b, T.be) + ' (bought ' + gbp(T.b, T.be) + ' + still to buy ' + gbp(T.p) + '). Items without a price count as £0; “~” prices are estimates. Set budgets on each kid’s profile.</p></section>';
 
     // fairness: presents and spend side by side
-    var fair = state.kids.map(function (k) {
+    var fair = state.kids.filter(isKid).map(function (k) {
       var its = kidItems(k), b = bought(its);
       return { k: k, n: its.length, nb: b.length, total: sum(its), spent: sum(b), unpriced: its.filter(function (i) { return num(i.price) == null; }).length };
     });
@@ -396,6 +523,100 @@
     return h;
   }
 
+  // ---------- orders tab
+  var STOP = { with: 1, from: 1, pack: 1, size: 1, edition: 1, version: 1, black: 1, white: 1, grey: 1, gray: 1, pink: 1, blue: 1, green: 1, colour: 1, color: 1, standard: 1, inch: 1 };
+  function sigWords(s) { return uniq(norm(s).replace(/[^a-z0-9 ]/g, ' ').split(' ').filter(function (w) { return w.length >= 4 && !STOP[w]; })); }
+  // A To-buy item on the same person's list that looks like this order (so it can be ticked off rather than doubled up).
+  function dupFor(o, it) {
+    if (!it || it.dupNo) return null;
+    var ow = sigWords(o.name), on = norm(o.name);
+    return state.items.filter(function (x) {
+      if (x === it || x.kidId !== it.kidId || x.order || (x.status !== 'Idea' && x.status !== 'Saved')) return false;
+      var hit = sigWords(x.name).filter(function (w) { return ow.indexOf(w) >= 0; }).length;
+      return hit >= 2 || (norm(x.name).length >= 6 && on.indexOf(norm(x.name)) >= 0);
+    })[0] || null;
+  }
+  function orderMeta(o) {
+    var b = ['<span class="ost ost-' + o.status + '">' + ORDER_ICON[o.status] + ' ' + o.status + (o.status !== 'Delivered' && o.eta ? ' · due ' + shortDate(o.eta) : '') + '</span>'];
+    if (o.shop) b.push('<span>🏬 ' + esc(o.shop) + '</span>');
+    if (o.date) b.push('<span>Ordered ' + shortDate(o.date) + '</span>');
+    if (o.order) b.push('<span>#' + esc(o.order) + '</span>');
+    if (o.track) b.push('<a target="_blank" rel="noopener noreferrer" href="' + esc(o.track) + '">Track ↗</a>');
+    if (o.mail) b.push('<a target="_blank" rel="noopener noreferrer" href="' + esc(o.mail) + '">Email ↗</a>');
+    return '<div class="meta">' + b.join('') + '</div>';
+  }
+  function whoButtons(o) {
+    var g = o.guess, ng = !!g && NOT_GIFT.test(g), gp = g && !ng ? findPerson(g) : null, cur = orderItem(o), k = esc(o.key);
+    var people = state.kids.slice().sort(function (a, b) { return (b === gp) - (a === gp); });
+    var h = '<div class="who">';
+    if (g && !ng && !gp) h += '<button class="btn sm green" data-act="assignNew" data-key="' + k + '" data-v="' + esc(g) + '">＋ ' + esc(g) + '</button>';
+    people.forEach(function (p) {
+      var hit = p === gp, on = cur && cur.kidId === p.id;
+      h += '<button class="btn sm' + (hit ? ' green' : '') + (on ? ' on' : '') + '" data-act="assign" data-key="' + k + '" data-kid="' + p.id + '">' +
+        (hit ? '' : '<span class="dot" style="background:' + kidColour(p) + '"></span>') + esc(p.name) + (hit ? ' ✓' : '') + '</button>';
+    });
+    h += '<button class="btn sm ghost" data-act="whoOther" data-key="' + k + '">＋ Someone else</button>';
+    if (!o.notGift || cur) h += '<button class="btn sm ' + (ng ? 'green' : 'ghost') + '" data-act="notGift" data-key="' + k + '">Not a gift</button>';
+    h += '</div>';
+    if (ui.whoOther[o.key]) h += '<form class="searchbox" data-act="newPerson" data-key="' + k + '" style="margin-top:8px"><input name="person" placeholder="Who? e.g. Shell, Dad, Liam" maxlength="30" autocomplete="off"><button class="btn sm green">Add</button></form>';
+    return h;
+  }
+  function orderCard(o, mode) {
+    var it = orderItem(o), who = it && getKid(it.kidId), k = esc(o.key), link = safeUrl(o.link), img = safeUrl(o.image);
+    var h = '<div class="order' + (mode === 'ask' ? ' ask' : '') + '" data-order="' + k + '"' + (who ? ' style="border-left-color:' + kidColour(who) + '"' : '') + '>' +
+      '<div class="o-main"><div class="body">' + (img ? '<img class="thumb" src="' + esc(img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '') +
+      '<div><div class="nm">' + (link ? '<a href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">' + esc(o.name) + '</a>' : esc(o.name)) + (o.qty > 1 ? ' <span class="muted">×' + o.qty + '</span>' : '') + '</div>' +
+      orderMeta(o) + '</div></div>' +
+      '<div class="side"><span class="price">' + (o.price == null ? '<span class="muted">£?</span>' : gbp(o.price)) + '</span>' +
+      (o.ship ? '<span class="muted small">+' + gbp(o.ship) + ' delivery</span>' : '') + '</div></div>';
+    if (mode === 'ask') {
+      h += '<div class="why">' + (!o.guess ? '🤷 Not sure who this is for. Who’s it for?' : NOT_GIFT.test(o.guess) ? '💡 Probably not a present' + (o.why ? ': ' + esc(o.why) : '') :
+        '💡 Probably for <b>' + esc(o.guess) + '</b>' + (o.why ? ': ' + esc(o.why) : '')) + '</div>' + whoButtons(o);
+    } else if (mode === 'sorted') {
+      h += '<div class="why">For <b style="color:' + kidColour(who) + '">' + esc(who.name) + '</b>' + (it.guessed ? ' · my guess' + (o.why ? ' (' + esc(o.why) + ')' : '') : '') + '</div>';
+      if (ui.reassign[o.key]) h += whoButtons(o);
+      else {
+        var dup = dupFor(o, it);
+        h += '<div class="btns">' + (it.guessed ? '<button class="btn sm green" data-act="confirmWho" data-key="' + k + '">✓ Yes, ' + esc(who.name) + '</button>' : '') +
+          '<button class="btn sm ghost" data-act="reassign" data-key="' + k + '">' + (it.guessed ? 'No, change' : 'Change') + '</button></div>' +
+          (dup ? '<div class="dup small">Is this the “' + esc(dup.name) + '” on ' + esc(who.name) + '’s To buy list? <button class="btn sm" data-act="mergeDup" data-key="' + k + '" data-id="' + dup.id + '">Yes, tick it off</button> <button class="btn sm ghost" data-act="dupNo" data-key="' + k + '">No</button></div>' : '');
+      }
+    } else {
+      h += ui.reassign[o.key] ? whoButtons(o) : '<div class="btns"><button class="btn sm ghost" data-act="reassign" data-key="' + k + '">Actually, it’s a present</button></div>';
+    }
+    return h + '</div>';
+  }
+  function byNewest(a, b) { return (b.date || '').localeCompare(a.date || '') || (b.added || 0) - (a.added || 0); }
+  function renderOrders() {
+    var ask = unsortedOrders().sort(byNewest);
+    var gifts = state.orders.filter(function (o) { return orderItem(o); }), notGifts = state.orders.filter(function (o) { return o.notGift && !orderItem(o); }).sort(byNewest);
+    var onWay = gifts.concat(ask).filter(function (o) { return /^(Ordered|Delayed|Dispatched)$/.test(o.status); }).length;
+    var arrived = gifts.concat(ask).filter(function (o) { return o.status === 'Delivered'; }).length;
+    var h = '<section class="card"><h2>📦 Christmas orders</h2>';
+    if (!state.orders.length) h += '<p class="muted small" style="margin:0">Nothing here yet. Orders from your emails land here: I guess who each one is for and file it on their list as Bought, and ask you when I’m not sure.</p>';
+    else h += '<p class="small" style="margin:0"><b>' + gifts.length + '</b> present' + (gifts.length === 1 ? '' : 's') + ' sorted (' + gbp(sum(gifts)) + ')' +
+      (ask.length ? ' · <b>' + ask.length + '</b> waiting for you' : '') + ' · ' + onWay + ' on the way · ' + arrived + ' delivered</p>' +
+      '<p class="muted small" style="margin:6px 0 0">Prices are what each item cost; delivery is shown on top and isn’t counted in the totals.</p>';
+    if (ui.freshImport) h += '<p class="warn small">This copy of the tracker looks new. If your lists are missing, the link opened in a different browser from the one you normally use: copy the link and paste it into 📦 Orders there.</p>';
+    h += '</section>';
+    if (ask.length) h += '<section class="card"><h2>🙋 Who’s it for? <span class="badge">' + ask.length + '</span></h2><div class="orders">' + ask.map(function (o) { return orderCard(o, 'ask'); }).join('') + '</div></section>';
+    if (gifts.length) {
+      h += '<section class="card"><h2>✅ Sorted</h2><p class="muted small" style="margin:0">On each person’s list as Bought. Tap <b>Change</b> if I’ve got someone wrong.</p>';
+      state.kids.forEach(function (p) {
+        var mine = gifts.filter(function (o) { return orderItem(o).kidId === p.id; }).sort(byNewest);
+        if (!mine.length) return;
+        h += '<h3 class="o-person"><span class="dot" style="background:' + kidColour(p) + '"></span>' + esc(p.name) + ' <span class="muted small">' + mine.length + ' · ' + gbp(sum(mine)) + '</span></h3>' +
+          '<div class="orders">' + mine.map(function (o) { return orderCard(o, 'sorted'); }).join('') + '</div>';
+      });
+      h += '</section>';
+    }
+    if (notGifts.length) h += '<section class="card"><details' + (notGifts.some(function (o) { return ui.reassign[o.key]; }) ? ' open' : '') + '><summary>🙅 Not gifts (' + notGifts.length + ')</summary><div class="orders">' +
+      notGifts.map(function (o) { return orderCard(o, 'not'); }).join('') + '</div></details></section>';
+    h += '<section class="card"><h2>➕ Add orders</h2><p class="muted small" style="margin:0 0 8px">Claude checks your emails for new orders and sends a link: tap it, or paste it here. Orders already here just get their delivery status updated.</p>' +
+      '<form class="searchbox" data-act="importOrders"><input name="code" placeholder="Paste an orders link…" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn green">Add</button></form></section>';
+    return h;
+  }
+
   function renderSearch() {
     var q = ui.searchQ || '';
     return '<section class="card"><h2>🔎 Search UK shops for anything</h2>' +
@@ -441,7 +662,7 @@
     if (lastLookup) data.lookup = lastLookup;
     if (editingId) {
       var it = state.items.filter(function (i) { return i.id === editingId; })[0];
-      if (it) { if (num(it.price) !== data.price) it.estimate = false; if (it.link !== data.link && !data.image) delete it.image; Object.assign(it, data); }
+      if (it) { if (num(it.price) !== data.price) it.estimate = false; if (it.link !== data.link && !data.image) delete it.image; if (it.kidId !== data.kidId) it.guessed = false; Object.assign(it, data); }
       toast('Saved ✓');
     } else { data.id = uid(); data.created = Date.now(); state.items.push(data); toast('Added to ' + getKid(data.kidId).name + '’s list 🎁'); }
     save(); closeItem(); render();
@@ -742,8 +963,67 @@
         save(); render(); toast('Saved “' + c.name + '” for ' + kid.name + '. Tap ✏️ to add the real link & price.'); break;
       case 'addFromSearch': openItem({ kidId: kidId, name: ui.searchQ || '' }); break;
       case 'buyShop': ui.buyShop = el.getAttribute('data-v') || ''; render(); break;
+      case 'goOrders': ui.tab = 'orders'; state.settings.tab = 'orders'; save(); render(); window.scrollTo({ top: 0 }); break;
+      case 'removePerson': removePerson(kid); break;
+    }
+    var ok = el.getAttribute('data-key'), o = ok && getOrder(ok); if (!o) return;
+    var sn = snapOrder(o), it = orderItem(o);
+    switch (act) {
+      case 'assign': if (kid) sortOrder(o, kid, sn); break;
+      case 'assignNew': sortOrder(o, addPerson(el.getAttribute('data-v')), sn); break;
+      case 'whoOther':
+        ui.whoOther[o.key] = !ui.whoOther[o.key]; render();
+        var fi = $('form[data-act="newPerson"] input'); if (fi) fi.focus(); break;
+      case 'notGift':
+        if (it) state.items = state.items.filter(function (x) { return x !== it; });
+        o.notGift = true; delete ui.reassign[o.key]; ui.whoOther[o.key] = false; save(); render();
+        toast('Moved to Not gifts', undoOrder(sn)); break;
+      case 'reassign': ui.reassign[o.key] = !ui.reassign[o.key]; render(); break;
+      case 'confirmWho': if (it) { it.guessed = false; save(); render(); toast('Thanks, ' + getKid(it.kidId).name + ' it is ✓'); } break;
+      case 'dupNo': if (it) { it.dupNo = true; save(); render(); } break;
+      case 'mergeDup':
+        if (!it || !item) break;
+        var at = state.items.indexOf(item);
+        it.priority = item.priority; if (item.notes) it.notes = item.notes; if (!it.link && item.link) it.link = item.link;
+        state.items = state.items.filter(function (x) { return x !== item; }); save(); render();
+        toast('Ticked off “' + item.name + '” ✓', function () {
+          if (state.items.indexOf(item) < 0) state.items.splice(Math.min(at, state.items.length), 0, item);
+          save(); render(); toast('Put back ✓');
+        }); break;
     }
   });
+  // Remembers where an order was filed so a tap can be undone.
+  function snapOrder(o) { var it = orderItem(o); return { key: o.key, notGift: !!o.notGift, it: it ? Object.assign({}, it) : null }; }
+  function undoOrder(sn) {
+    return function () {
+      var o = getOrder(sn.key); if (!o) return;
+      var it = orderItem(o);
+      if (sn.it) {
+        if (!getKid(sn.it.kidId)) { toast('Can’t put that back'); return; }
+        if (it) Object.assign(it, sn.it); else state.items.push(Object.assign({}, sn.it));
+      } else if (it) state.items = state.items.filter(function (x) { return x !== it; });
+      o.notGift = sn.notGift; save(); render(); toast('Undone');
+    };
+  }
+  function sortOrder(o, person, sn) {
+    if (!person) return;
+    placeOrder(o, person, false);
+    delete ui.reassign[o.key]; ui.whoOther[o.key] = false; save(); render();
+    toast('🎁 On ' + person.name + '’s list as Bought', undoOrder(sn));
+  }
+  function removePerson(p) {
+    if (!p || isKid(p)) return;
+    var theirs = state.items.filter(function (i) { return i.kidId === p.id; });
+    if (!confirm('Remove ' + p.name + ' from the tracker?' + (theirs.length ? ' Their ' + theirs.length + ' item' + (theirs.length === 1 ? '' : 's') + ' go too, and any orders go back to “Who’s it for?”.' : ''))) return;
+    var at = state.kids.indexOf(p);
+    state.kids = state.kids.filter(function (k) { return k !== p; });
+    state.items = state.items.filter(function (i) { return i.kidId !== p.id; });
+    ui.tab = state.kids[0].id; save(); render(); window.scrollTo({ top: 0 });
+    toast('Removed ' + p.name, function () {
+      if (getKid(p.id)) return;
+      state.kids.splice(Math.min(at, state.kids.length), 0, p); state.items = state.items.concat(theirs); ui.tab = p.id; save(); render(); toast('Put back ✓');
+    });
+  }
   function addInterest(kid, v) {
     v = String(v || '').trim(); if (!v) return;
     if (BANNED.test(v)) { toast('Skipped: that one’s off the list 🚫'); return; }
@@ -757,6 +1037,11 @@
     if (act === 'addInterest') { addInterest(getKid(f.getAttribute('data-kid')), f.interest.value); var inp = $('form[data-act="addInterest"] input'); if (inp) inp.focus(); }
     if (act === 'addLink') { addFromLink(f.getAttribute('data-kid'), f.url.value); }
     if (act === 'search') { ui.searchQ = f.q.value.trim(); if (BANNED.test(ui.searchQ)) { toast('That one’s off the list 🚫'); ui.searchQ = ''; } render(); }
+    if (act === 'importOrders') { if (f.code.value.trim()) importOrders(f.code.value, false); }
+    if (act === 'newPerson') {
+      var o = getOrder(f.getAttribute('data-key')), name = f.person.value.trim();
+      if (o && name) sortOrder(o, addPerson(name), snapOrder(o));
+    }
   });
   document.addEventListener('change', function (e) {
     var t = e.target, kidId = t.getAttribute('data-kid'), kf = t.getAttribute('data-kf'), act = t.getAttribute('data-act');
@@ -829,4 +1114,15 @@
   }
 
   applyTheme(); tick(); setInterval(tick, 60000); snow(); render();
+  // Opened from an orders link (…/#orders=CODE): bring the orders in, then tidy the address bar.
+  if (/[#&]orders=/.test(location.hash)) {
+    var incoming = location.hash;
+    if (history.replaceState) history.replaceState(null, '', location.pathname + location.search);
+    importOrders(incoming, true);
+  }
+  window.addEventListener('hashchange', function () {
+    if (!/[#&]orders=/.test(location.hash)) return;
+    var h = location.hash; if (history.replaceState) history.replaceState(null, '', location.pathname + location.search);
+    importOrders(h, true);
+  });
 })();
