@@ -267,7 +267,13 @@
         ['eta', 'track', 'link', 'mail', 'image', 'date'].forEach(function (f) { if (o[f]) ex[f] = o[f]; });
         ['price', 'ship', 'total'].forEach(function (f) { if (o[f] != null) ex[f] = o[f]; });
         if (!ex.guess && o.guess) { ex.guess = o.guess; ex.why = o.why; ex.sure = o.sure; }
-        var it = orderItem(ex); if (it && num(it.price) == null && ex.price != null) it.price = ex.price;
+        var it = orderItem(ex);
+        if (it) {
+          if (num(it.price) == null && ex.price != null) it.price = ex.price;
+          // A later link can bring a picture or product page: fill them in where the list item has none.
+          if (!safeUrl(it.image) && ex.image) it.image = ex.image;
+          if (!safeUrl(it.link) && ex.link) it.link = ex.link;
+        }
         // "confirmed" means Danny said who it's for: file it if it's still waiting or only my guess.
         var cp = raw.confirmed && o.guess && !NOT_GIFT.test(o.guess) ? findPerson(o.guess) : null;
         if (cp && !ex.notGift && (!it || it.guessed)) { ex.guess = o.guess; ex.why = o.why; placeOrder(ex, cp, false); res.placed++; }
@@ -429,7 +435,8 @@
       '<button class="btn sm ghost" data-act="dismiss" data-kid="' + kid.id + '" data-c="' + c.id + '" title="Hide this idea">Not for them</button></div></div>';
   }
   function itemRow(i, money) {
-    var kid = getKid(i.kidId), link = safeUrl(i.link), img = safeUrl(i.image);
+    var ord = i.order && getOrder(i.order);
+    var kid = getKid(i.kidId), link = safeUrl(i.link), img = safeUrl(i.image) || (ord && safeUrl(ord.image));
     var q = i.searchQ || i.name;
     return '<div class="item" data-item="' + i.id + '">' +
       '<div class="pri" title="' + PRI_LABEL[i.priority] + '">' + PRI[i.priority] + '</div>' +

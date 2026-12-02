@@ -7,7 +7,7 @@ link. Tapping the link (or pasting it into the Orders tab) brings the orders int
 - **Sure guesses** go straight onto that person's list as *Bought*, marked "my guess" until confirmed.
 - **Unsure ones** wait under **Who's it for?** with the guess highlighted, one tap to file them.
   "＋ Someone else" adds a new person tab (e.g. Shell); "Not a gift" tucks it away.
-- **Sending the same order again** only updates its delivery status, price and tracking. Who it's
+- **Sending the same order again** only updates its delivery status, price and tracking, and fills in a missing picture or product link. Who it's
   for is never changed by a link, so links can be resent safely.
 
 The app has no server and the data stays on the phone. The orders travel after the `#` in the link,
@@ -37,6 +37,7 @@ Each order line (one per item):
 | `eta` | expected delivery, `YYYY-MM-DD` | `"2026-12-03"` |
 | `track` | tracking page | `"https://…"` |
 | `link` | product page (no tracking parameters) | `"https://…"` |
+| `image` | product picture (a shop or CDN image; the email's own product image works well) | `"https://cdn.shopify.com/…"` |
 | `mail` | Gmail link to the email | `"https://mail.google.com/…"` |
 | `guess` | who it's probably for: a person's name, or `"none"` if it looks like it isn't a present | `"Joshua"` |
 | `why` | a few words on the guess | `"Quest 3 accessory; Josh has a Quest 3"` |
