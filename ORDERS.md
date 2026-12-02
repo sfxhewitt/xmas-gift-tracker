@@ -41,6 +41,7 @@ Each order line (one per item):
 | `guess` | who it's probably for: a person's name, or `"none"` if it looks like it isn't a present | `"Joshua"` |
 | `why` | a few words on the guess | `"Quest 3 accessory; Josh has a Quest 3"` |
 | `sure` | `true` files it straight away, `false` asks first | `false` |
+| `confirmed` | `true` when Danny has said who it's for: filed without the "my guess" note, and also files an order already in the app that was waiting or only guessed | `true` |
 
 Orders are matched on `shop` + `order` + `name`, so keep those the same between links.
 
