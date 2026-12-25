@@ -153,6 +153,7 @@ export function mountTV(root, { joinUrl, displayUrl, room }) {
     if (hintEl.dataset.on !== String(!hint)) { hintEl.dataset.on = String(!hint); hintEl.innerHTML = hint; }
     $('#lobbyFoot', root).innerHTML = (qm
       ? `<span><b>${esc(qm.n)}</b> is Quizmaster: press <b>Start</b> on your phone when everyone’s in</span>`
+      : s.roster.length ? `<span>Waiting for <b>${esc(s.roster[0].n || s.roster[0].name)}</b>, the Quizmaster</span>`
       : `<span>Waiting for the first player. Whoever joins first is Quizmaster.</span>`) + `<span class="grow"></span><span class="chip">${esc(len.label)} game · ${planSize(s.set.len)} questions · about ${len.mins} min</span>`;
   }
 

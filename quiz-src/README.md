@@ -79,3 +79,5 @@ node tests/layout.cjs 12                # photographs every TV screen with 12 pl
 - QR codes: qrcode-generator by Kazuhiko Arase, MIT
 - Keep-awake: NoSleep.js by Rich Tibbett, MIT
 - The lobby tune is "Jingle Bells" (James Lord Pierpont, 1857), played by the browser
+
+With a family list set, the first name on it is always the Quizmaster. Adding `reset=1` to the TV's address drops a game in progress and returns to the lobby with everyone still in.
