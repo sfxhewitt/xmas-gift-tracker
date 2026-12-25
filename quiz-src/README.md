@@ -9,8 +9,9 @@ Open that address on the TV (a Fire TV's Silk browser is fine). It shows a QR co
 ## What's in a game
 
 - **The TV shows only the question.** The choices are on the phones, and appear on the TV with the right answer once everyone is in.
-- **Rounds:** General Knowledge, Movie Quotes, Guess the Song (with tunes the TV plays), True or False, Family Vote, Closest Wins and a Double Points Finale, plus a random pick of Emoji Cinema, Flag Day, Word Up, Odd One Out and Head to Head. A Christmas round and carols can turn up in December only.
-- **Over 600 questions**, none about politics. A TV remembers what it has asked, so nothing repeats until a pool runs dry.
+- **Rounds:** General Knowledge, Movie Quotes, Guess the Song, True or False, Family Vote, Closest Wins and a Double Points Finale, plus a random pick of Emoji Cinema, Flag Day, Word Up, Odd One Out and Head to Head. A Christmas round can turn up in December only.
+- **Over 1,300 questions** in the style of British teatime quizzes: one clear answer, no trick wording, no politics. Nothing is asked twice in one session (games less than five hours apart, even past midnight). After that the ones asked longest ago come back first.
+- **A voice reads each question out** when recordings are in `quiz/voice` (`clips.json` plus one mp3 each, see `voice.mjs`). Answers open when it finishes. The recordings are made ahead of time, so no API key is ever in this public site.
 - **Three lengths:** Quick (17 questions, about 10 minutes), Classic (28, about 18) and Marathon (41, about 28).
 - **Scoring:** 500 for a right answer plus up to 500 for speed. Three right in a row adds 100, five adds 200. Closest Wins pays by how near you were. Family Vote pays everyone who voted with the majority.
 - **One Joker each** per game: play it before answering to double that question.

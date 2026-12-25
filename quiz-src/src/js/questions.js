@@ -5,7 +5,7 @@
 // The options are shuffled each time a question is asked.
 import { hash, shuffle } from './util.js';
 import { QUOTES, SONG_EMOJI, ARTISTS, FLAGS, SCRAMBLE, VOWELS, ODD, VERSUS } from './bank2.js';
-import { TUNES } from './tunes.js';
+import { MIX2, TF2, NUM2, VOTE2, VERSUS2, ODD2, ARTISTS2 } from './bank3.js';
 
 const XMAS = [
   ["In the song ‘The Twelve Days of Christmas’, what is given on the fifth day?", "Five gold rings", "Five calling birds", "Five French hens", "Five geese a-laying", "Counting every repeat, the song hands over 364 gifts in total."],
@@ -47,7 +47,6 @@ const XMAS = [
 const MIX = {
   general: ['General Knowledge', [
     ["How many sides does a 50p coin have?", "Seven", "Five", "Six", "Eight", ""],
-    ["Which is the only letter that doesn’t appear in the name of any US state?", "Q", "J", "Z", "X", "J is in New Jersey, Z in Arizona and X in Texas."],
     ["In the phonetic alphabet, which word stands for the letter Q?", "Quebec", "Queen", "Quartz", "Quiver", ""],
     ["What colour is the ‘black box’ flight recorder on an aeroplane?", "Orange", "Black", "Yellow", "Red", "Bright orange makes it easier to find after a crash."],
     ["What is the collective noun for a group of crows?", "A murder", "A parliament", "A gaggle", "A clowder", "A parliament is owls, a gaggle is geese and a clowder is cats."],
@@ -55,7 +54,6 @@ const MIX = {
     ["A baker’s dozen is how many?", "13", "11", "12", "14", ""],
     ["How many squares are there on a chessboard?", "64", "49", "81", "100", ""],
     ["What does a Geiger counter measure?", "Radiation", "Earthquakes", "Wind speed", "Sound", ""],
-    ["Which month has 28 days?", "All of them", "Only February", "February and April", "None of them", "Every month has at least 28."],
     ["In Roman numerals, what number is XL?", "40", "60", "90", "15", ""],
     ["How many minutes are there in a full day?", "1,440", "1,240", "2,400", "3,600", ""],
     ["Which of these is NOT an anagram of LISTEN?", "LENTIL", "SILENT", "TINSEL", "ENLIST", ""],
@@ -76,7 +74,6 @@ const MIX = {
     ["What is the largest species of shark?", "The whale shark", "The great white", "The basking shark", "The tiger shark", ""],
     ["Which bird can fly backwards?", "The hummingbird", "The kingfisher", "The swift", "The kestrel", ""],
     ["What is a baby kangaroo called?", "A joey", "A kit", "A cub", "A calf", ""],
-    ["Which is the closest star to Earth?", "The Sun", "Proxima Centauri", "Sirius", "The North Star", ""],
     ["What colour is a polar bear’s skin?", "Black", "White", "Pink", "Grey", "Its fur isn’t white either. Each hair is see-through."],
     ["Which element has the chemical symbol Fe?", "Iron", "Fluorine", "Lead", "Tin", ""],
     ["How many teeth does an adult human normally have, wisdom teeth included?", "32", "28", "30", "36", ""],
@@ -88,14 +85,13 @@ const MIX = {
   geo: ['Geography', [
     ["What is the capital of Australia?", "Canberra", "Sydney", "Melbourne", "Perth", ""],
     ["Which is the longest river in the UK?", "The Severn", "The Thames", "The Trent", "The Mersey", "The Severn is about 220 miles long, just ahead of the Thames."],
-    ["Counting overseas territories, which country covers the most time zones?", "France", "Russia", "The United States", "China", "France spans 12, thanks to islands scattered around the world."],
+    ["Which country is the most visited by tourists?", "France", "Spain", "Italy", "Greece", "It welcomes around 100 million visitors a year."],
     ["What is the smallest country in the world?", "Vatican City", "Monaco", "San Marino", "Malta", ""],
     ["Mount Everest sits on the border of Nepal and which other country?", "China", "India", "Bhutan", "Pakistan", ""],
-    ["Which is the largest US state by area?", "Alaska", "Texas", "California", "Montana", "Alaska is more than twice the size of Texas."],
     ["What is the capital of Canada?", "Ottawa", "Toronto", "Vancouver", "Montreal", ""],
     ["Which country has the most pyramids?", "Sudan", "Egypt", "Mexico", "Peru", "Sudan has more than 200, roughly twice as many as Egypt."],
     ["Which sea has no coastline at all?", "The Sargasso Sea", "The Dead Sea", "The Coral Sea", "The Caspian Sea", "It sits in the Atlantic, hemmed in only by ocean currents."],
-    ["Which is the largest desert in the world?", "Antarctica", "The Sahara", "The Gobi", "The Arabian Desert", "A desert is defined by how little rain or snow falls, not by heat."],
+    ["Which is the largest hot desert in the world?", "The Sahara", "The Gobi", "The Kalahari", "The Arabian Desert", ""],
     ["Which two countries share the longest land border in the world?", "Canada and the USA", "Russia and China", "Russia and Kazakhstan", "Chile and Argentina", ""],
     ["What is the capital of New Zealand?", "Wellington", "Auckland", "Christchurch", "Queenstown", ""],
     ["In which country would you find Machu Picchu?", "Peru", "Mexico", "Chile", "Bolivia", ""],
@@ -144,7 +140,7 @@ const MIX = {
     ["Which band released the album ‘The Dark Side of the Moon’?", "Pink Floyd", "Led Zeppelin", "The Who", "Genesis", ""],
     ["Freddie Mercury was the lead singer of which band?", "Queen", "Genesis", "The Police", "Roxy Music", ""],
     ["Who is known as the Queen of Pop?", "Madonna", "Cher", "Kylie Minogue", "Whitney Houston", ""],
-    ["Which family of instruments does the saxophone belong to?", "Woodwind", "Brass", "Strings", "Percussion", "It is made of brass but played with a reed, which makes it woodwind."],
+    ["A saxophone is made of brass, but which family of instruments is it in?", "Woodwind", "Strings", "Percussion", "Keyboard", "It is played with a reed, like a clarinet, and that makes it woodwind."],
   ]],
   sport: ['Sport', [
     ["In snooker, how many points is the black ball worth?", "Seven", "Six", "Eight", "Ten", ""],
@@ -217,7 +213,6 @@ const TF = [
   ["A group of flamingos is called a flamboyance.", true, ""],
   ["Lightning never strikes the same place twice.", false, "The Empire State Building is hit about 25 times a year."],
   ["Goldfish only have a three-second memory.", false, "They can remember things for months."],
-  ["Measured from base to peak, Mount Everest is the tallest mountain on Earth.", false, "Hawaii’s Mauna Kea is taller, but most of it is under the sea."],
   ["Scotland’s national animal is the unicorn.", true, ""],
   ["The Statue of Liberty was a gift from France.", true, ""],
   ["Venus is the hottest planet in our solar system.", true, "It is hotter than Mercury, even though Mercury is closer to the Sun."],
@@ -355,32 +350,39 @@ const an = (what) => (/^(an?|something|the) /.test(what) ? what : 'a ' + what);
 
 export const POOLS = {
   xmas: XMAS.map((r) => mc('xmas', 'Christmas', r)),
-  mix: Object.entries(MIX).flatMap(([cat, [label, rows]]) => rows.map((r) => mc(cat, label, r))),
-  tf: TF.map((r) => ({ id: hash(r[0]), type: 'tf', cat: 'tf', catLabel: 'True or False', text: r[0], truth: r[1], fact: r[2] || '' })),
+  mix: [...Object.entries(MIX), ...Object.entries(MIX2).map(([cat, rows]) => [cat, [cat === 'words' ? 'Books, Art & Words' : MIX[cat][0], rows]])].flatMap(([cat, [label, rows]]) => rows.map((r) => mc(cat, label, r))),
+  tf: [...TF, ...TF2].map((r) => ({ id: hash(r[0]), type: 'tf', cat: 'tf', catLabel: 'True or False', text: r[0], truth: r[1], fact: r[2] || '' })),
   emoji: EMOJI.map((r) => ({ id: hash(r[0] + r[1]), type: 'mc', cat: 'emoji', catLabel: 'Emoji Cinema', text: `Which ${r[5]} is this?`, emoji: r[0], answer: r[1], wrong: [r[2], r[3], r[4]], fact: '' })),
-  num: NUM.map((r) => ({ id: hash(r[0]), type: 'num', cat: 'num', catLabel: 'Closest Wins', text: r[0], correct: r[1], unit: r[2], fact: r[3] || '' })),
-  vote: VOTE.map((t) => ({ id: hash(t), type: 'vote', cat: 'vote', catLabel: 'Family Vote', text: 'Who is most likely to ' + t, fact: '' })),
+  num: [...NUM, ...NUM2].map((r) => ({ id: hash(r[0]), type: 'num', cat: 'num', catLabel: 'Closest Wins', text: r[0], correct: r[1], unit: r[2], fact: r[3] || '' })),
+  vote: [...VOTE, ...VOTE2].map((t) => ({ id: hash(t), type: 'vote', cat: 'vote', catLabel: 'Family Vote', text: 'Who is most likely to ' + t, fact: '' })),
   quotes: QUOTES.map((r) => ({ id: hash('quote' + r[0]), type: 'mc', cat: 'quotes', catLabel: 'Movie Quotes', text: 'Which film is this line from?', quote: r[0], answer: r[1], wrong: [r[2], r[3], r[4]], fact: '' })),
   songs: [
     ...SONG_EMOJI.map((r) => ({ id: hash('song' + r[0] + r[1]), type: 'mc', cat: 'songemoji', catLabel: 'Guess the Song', text: 'Which song is this?', emoji: r[0], answer: r[1], wrong: [r[2], r[3], r[4]], fact: '' })),
-    ...ARTISTS.map((r) => ({ id: hash('artist' + r[0]), type: 'mc', cat: 'artist', catLabel: 'Guess the Song', text: `Who had hits with ${r[0]}?`, answer: r[1], wrong: [r[2], r[3], r[4]], fact: '' })),
+    ...[...ARTISTS, ...ARTISTS2].map((r) => ({ id: hash('artist' + r[0]), type: 'mc', cat: 'artist', catLabel: 'Guess the Song', text: `Who had hits with ${r[0]}?`, answer: r[1], wrong: [r[2], r[3], r[4]], fact: '' })),
   ],
-  // The wrong answers for a tune are three other tunes of the same kind,
-  // picked when the question is asked.
-  tunes: TUNES.map((t) => ({ id: 'tune-' + t.id, type: 'mc', cat: 'tune', group: t.group, catLabel: 'Name That Tune', text: 'Name that tune', tune: t.id, answer: t.title, wrong: [], fact: t.fact })),
   flags: FLAGS.map((r) => ({ id: hash('flag' + r[1]), type: 'mc', cat: 'flags', catLabel: 'Flag Day', text: 'Whose flag is this?', emoji: r[0], big: true, answer: r[1], wrong: [r[2], r[3], r[4]], fact: '' })),
   words: [
     ...SCRAMBLE.map((r) => ({ id: hash('scramble' + r[0]), type: 'mc', cat: 'scramble', catLabel: 'Scrambled', text: `Unscramble the letters to find ${r[1]}`, scramble: r[0], answer: titleCase(r[0]), wrong: [r[2], r[3], r[4]].map(titleCase), fact: '' })),
     ...VOWELS.map((r) => ({ id: hash('vowels' + r[0]), type: 'mc', cat: 'vowels', catLabel: 'Missing Vowels', text: `The vowels have gone missing. Name ${an(r[1])}`, vowels: r[0], answer: titleCase(r[0]), wrong: [r[2], r[3], r[4]].map(titleCase), fact: '' })),
   ],
-  odd: ODD.map((r) => ({ id: hash('odd' + r.slice(0, 4).join()), type: 'mc', cat: 'odd', catLabel: 'Odd One Out', text: 'Which is the odd one out?', answer: r[0], wrong: [r[1], r[2], r[3]], fact: r[4] })),
-  versus: VERSUS.map((r) => ({ id: hash('versus' + r[0] + r[1]), type: 'mc', cat: 'versus', catLabel: 'Head to Head', text: r[0], answer: r[1], wrong: [r[2]], fact: r[3] })),
+  odd: [...ODD, ...ODD2].map((r) => ({ id: hash('odd' + r.slice(0, 4).join()), type: 'mc', cat: 'odd', catLabel: 'Odd One Out', text: 'Which is the odd one out?', answer: r[0], wrong: [r[1], r[2], r[3]], fact: r[4] })),
+  versus: [...VERSUS, ...VERSUS2].map((r) => ({ id: hash('versus' + r[0] + r[1]), type: 'mc', cat: 'versus', catLabel: 'Head to Head', text: r[0], answer: r[1], wrong: [r[2]], fact: r[3] })),
 };
+
+// What the quizmaster's voice reads out. Questions that share their wording
+// ("Whose flag is this?") share one recording.
+export function speech(q) {
+  let t = q.type === 'tf' ? 'True or false? ' + q.text : q.text;
+  if (q.quote) t += ' ' + q.quote;
+  return t.replace(/₂/g, ' two ').replace(/…/g, ',').replace(/[‘’](?=[\s.,?!]|$)|(^|\s)[‘“]/g, '$1').replace(/”/g, '').replace(/\s+/g, ' ').trim();
+}
+export const clipId = (text) => 'v' + hash(text);
+export const roundSpeech = (r) => `${r.title}. ${r.blurb}`;
 
 export const ROUNDS = {
   gk: { pool: 'mix', type: 'mc', title: 'General Knowledge', icon: '🧠', blurb: 'A bit of everything, from snooker to the solar system. Faster answers score more.' },
   quotes: { pool: 'quotes', type: 'mc', title: 'Movie Quotes', icon: '🎬', blurb: 'Famous lines from famous films. Name the film.' },
-  songs: { pool: 'songs', type: 'mc', title: 'Guess the Song', icon: '🎵', blurb: 'Song titles in emoji, big hits, and tunes played by the telly.' },
+  songs: { pool: 'songs', type: 'mc', title: 'Guess the Song', icon: '🎵', blurb: 'Song titles in emoji, and big hits to pin on the right artist.' },
   tf: { pool: 'tf', type: 'tf', title: 'True or False', icon: '⚡', blurb: 'Quick-fire. Trust your gut and tap fast.' },
   vote: { pool: 'vote', type: 'vote', title: 'Family Vote', icon: '🗳️', blurb: 'No right answers. Vote the same way as most people to score.' },
   emoji: { pool: 'emoji', type: 'mc', title: 'Emoji Cinema', icon: '🍿', blurb: 'Name the film or TV show from the emojis.' },
@@ -408,14 +410,15 @@ export const planSize = (len) => {
   return Object.values(spec.n).reduce((a, b) => a + b, 0) + spec.specials * spec.each;
 };
 
-// Pick `n` questions nobody has seen yet. `taken` are ids already in this
-// game's plan; `used` are ids asked in earlier games on this TV. When a pool
-// runs dry its history is forgotten and it starts again.
-function draw(pool, n, used, taken, rand, spread) {
+// Pick `n` questions. `used` says when each question was last asked on this
+// TV and `session` when tonight's session began. New questions come first,
+// then the ones asked longest ago. Nothing asked since the session began is
+// ever asked again: the round is shorter instead.
+function draw(pool, n, used, taken, rand, spread, session) {
   let fresh = pool.filter((q) => !used.has(q.id) && !taken.has(q.id));
   if (fresh.length < n) {
-    for (const q of pool) used.delete(q.id);
-    fresh = pool.filter((q) => !taken.has(q.id));
+    const old = pool.filter((q) => used.has(q.id) && !taken.has(q.id) && used.get(q.id) < session).sort((a, b) => used.get(a.id) - used.get(b.id));
+    fresh = [...fresh, ...old.slice(0, n - fresh.length)];
   }
   fresh = shuffle(fresh, rand);
   let out;
@@ -463,40 +466,29 @@ function ready(q, rand) {
   if (q.type === 'tf') return { id: q.id, type: 'tf', catLabel: q.catLabel, text: q.text, opts: ['True', 'False'], correct: q.truth ? 0 : 1, fact: q.fact };
   if (q.type === 'num') return { id: q.id, type: 'num', catLabel: q.catLabel, text: q.text, correct: q.correct, unit: q.unit, fact: q.fact };
   if (q.type === 'vote') return { id: q.id, type: 'vote', catLabel: q.catLabel, text: q.text, fact: '' };
-  let wrong = q.wrong;
-  if (q.tune) wrong = shuffle(TUNES.filter((t) => t.group === q.group && t.id !== q.tune), rand).slice(0, 3).map((t) => t.title);
-  const opts = shuffle([q.answer, ...wrong], rand);
+  const opts = shuffle([q.answer, ...q.wrong], rand);
   const out = { id: q.id, type: 'mc', catLabel: q.catLabel, text: q.text, opts, correct: opts.indexOf(q.answer), fact: q.fact };
   if (q.emoji) out.emoji = q.emoji;
   if (q.big) out.big = true;
   if (q.quote) out.quote = q.quote;
-  if (q.tune) out.tune = q.tune;
   if (q.scramble) out.tiles = scrambled(q.scramble, rand);
   if (q.vowels) out.tiles = devowelled(q.vowels);
   return out;
 }
 
-// opts.audio: the TV can play sound, so tunes can be included.
-// opts.month: 1 to 12. December brings out the carols and the Christmas round.
+// opts.month: 1 to 12. December brings out the Christmas round.
+// opts.session: when the current run of games began (see draw).
 export function buildGame(len, used, rand = Math.random, opts = {}) {
   const spec = LENGTHS[len] || LENGTHS.std;
   const festive = opts.month === 12;
   const specials = shuffle(festive ? [...SPECIALS, 'xmas'] : SPECIALS, rand).slice(0, spec.specials);
   const keys = ORDER.map((k) => (typeof k === 'number' ? specials[k] : k)).filter(Boolean);
-  const taken = new Set();
+  const taken = new Set(), session = opts.session ?? Infinity;
   const rounds = keys.map((key) => {
     const def = ROUNDS[key];
     const n = spec.n[key] || spec.each;
-    let picked;
-    if (key === 'songs' && opts.audio) {
-      // Tunes and song questions take turns, starting with a tune.
-      const tunePool = POOLS.tunes.filter((q) => festive || q.group !== 'carol');
-      const tunes = draw(tunePool, Math.ceil(n / 2), used, taken, rand, false);
-      const songs = draw(POOLS.songs, n - tunes.length, used, taken, rand, true);
-      picked = [];
-      for (let i = 0; i < n; i++) picked.push(i % 2 === 0 ? tunes.shift() || songs.shift() : songs.shift() || tunes.shift());
-    } else picked = draw(POOLS[def.pool], n, used, taken, rand, ['mix', 'songs', 'words'].includes(def.pool));
-    return { key, type: def.type, title: def.title, icon: def.icon, blurb: def.blurb, double: !!def.double, qs: picked.map((q) => ready(q, rand)) };
-  });
+    const picked = draw(POOLS[def.pool], n, used, taken, rand, ['mix', 'songs', 'words'].includes(def.pool), session);
+    return { key, type: def.type, title: def.title, icon: def.icon, blurb: def.blurb, say: clipId(roundSpeech(def)), double: !!def.double, qs: picked.map((q) => ({ ...ready(q, rand), say: clipId(speech(q)) })) };
+  }).filter((r) => r.qs.length);
   return { rounds, total: rounds.reduce((n, r) => n + r.qs.length, 0) };
 }
