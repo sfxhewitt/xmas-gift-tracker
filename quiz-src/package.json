@@ -1,0 +1,14 @@
+{
+  "name": "quizmas",
+  "private": true,
+  "type": "module",
+  "description": "A family quiz: questions on the telly, answers on your phones.",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node tests/engine.test.mjs"
+  },
+  "devDependencies": {
+    "@twemoji/svg": "^15.0.0",
+    "esbuild": "^0.28.0"
+  }
+}

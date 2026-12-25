@@ -1,0 +1,157 @@
+// Plays whole games through the engine with a fake clock and checks the
+// rules hold. Run: node engine.test.mjs
+import assert from 'node:assert/strict';
+import { GameHost } from '../src/js/host.js';
+import { POOLS, LENGTHS, planSize, buildGame } from '../src/js/questions.js';
+import { CAST } from '../src/js/avatars.js';
+
+// ---- the bank itself ----
+const ids = new Set();
+for (const [name, pool] of Object.entries(POOLS)) {
+  for (const q of pool) {
+    assert.ok(!ids.has(q.id), `duplicate question id in ${name}: ${q.text}`);
+    ids.add(q.id);
+    assert.ok(q.text && q.text.length > 8, 'question has text');
+    if (q.type === 'mc') {
+      const all = [q.answer, ...q.wrong];
+      assert.equal(all.length, 4, `four options: ${q.text}`);
+      assert.equal(new Set(all.map((s) => s.toLowerCase())).size, 4, `options differ: ${q.text}`);
+      for (const o of all) assert.ok(o && o.length <= 40, `option length ok: ${q.text} / ${o}`);
+    }
+    if (q.type === 'num') assert.ok(Number.isFinite(q.correct));
+  }
+}
+console.log('bank:', Object.fromEntries(Object.entries(POOLS).map(([k, v]) => [k, v.length])), 'total', ids.size);
+for (const len of Object.keys(LENGTHS)) {
+  const used = new Set();
+  for (let g = 0; g < 6; g++) {
+    const { rounds, total } = buildGame(len, used);
+    assert.equal(total, planSize(len));
+    const seen = new Set();
+    for (const r of rounds) for (const q of r.qs) { assert.ok(!seen.has(q.id), 'no repeat inside a game'); seen.add(q.id); used.add(q.id); }
+  }
+}
+
+// ---- a full game ----
+function play({ len = 'std', names = ['Danny', 'Michelle', 'Josh', 'Dom', 'Ang', 'Clare'], skill = [0.9, 0.7, 0.6, 0.5, 0.5, 0.3] }) {
+  let now = 1_000_000, seedN = 7;
+  const rand = () => { seedN = (seedN * 16807) % 2147483647; return seedN / 2147483647; };
+  const states = [];
+  const roster = names.map((n, i) => ({ name: n, av: CAST[i] }));
+  const host = new GameHost({ room: 'TEST', roster, now: () => now, rand, onState: (s) => states.push(JSON.parse(JSON.stringify(s))) });
+  const step = (ms = 100) => { now += ms; names.forEach((n, i) => host.handle({ t: 'hi', pid: 'pid' + i })); host.tick(); };
+  names.forEach((n, i) => host.handle({ t: 'join', pid: 'pid' + i, name: n }));
+  step();
+  let s = states.at(-1);
+  assert.equal(s.players.length, names.length);
+  assert.equal(s.qm, 'danny');
+  assert.deepEqual(s.players.map((p) => p.av), CAST.slice(0, names.length), 'everyone gets their own character');
+  assert.equal(new Set(s.players.map((p) => p.c)).size, names.length, 'everyone gets their own colour');
+  // only the quizmaster can start
+  host.handle({ t: 'ctl', pid: 'pid2', act: 'start' }); step();
+  assert.equal(states.at(-1).phase, 'lobby');
+  host.handle({ t: 'ctl', pid: 'pid0', act: 'set', len }); host.handle({ t: 'ctl', pid: 'pid0', act: 'start' }); step();
+  assert.equal(states.at(-1).phase, 'round');
+
+  const answered = new Set(), phases = [];
+  let guard = 0, jokers = 0, lastQ = 0;
+  while (states.at(-1).phase !== 'final') {
+    assert.ok(++guard < 200000, 'game finishes');
+    step(100);
+    s = states.at(-1);
+    if (phases.at(-1) !== s.phase + s.qn) phases.push(s.phase + s.qn);
+    if (s.phase === 'ready') { assert.ok(!s.q.opts, 'no options during the read-through'); assert.ok(!s.rv); }
+    if (s.phase === 'question') {
+      assert.ok(!s.rv, 'no reveal data while answering');
+      assert.ok(!('correct' in s.q), 'answer never sent with the question');
+      const full = host.S.cur.q;
+      names.forEach((n, i) => {
+        const tag = s.qn + ':' + i;
+        if (answered.has(tag) || rand() > 0.12) return;
+        answered.add(tag);
+        let a;
+        if (full.type === 'mc' || full.type === 'tf') a = rand() < skill[i] ? full.correct : (full.correct + 1) % full.opts.length;
+        else if (full.type === 'num') a = Math.round(full.correct * (1 + (rand() - 0.5) * (1 - skill[i])));
+        else a = s.q.opts[Math.floor(rand() * s.q.opts.length)];
+        const j = full.type !== 'vote' && rand() < 0.08;
+        if (j && host.S.players[i].joker) jokers++;
+        host.handle({ t: 'ans', pid: 'pid' + i, q: s.qn, a, j });
+        host.handle({ t: 'ans', pid: 'pid' + i, q: s.qn, a: 0, j: false }); // a second go is ignored
+      });
+    }
+    if (s.phase === 'reveal' && s.qn !== lastQ) {
+      lastQ = s.qn;
+      const full = host.S.cur.q, rv = s.rv;
+      for (const [k, pts] of Object.entries(rv.pts)) {
+        assert.ok(pts >= 0 && pts <= 5000, 'sane points');
+        if (full.type === 'mc' || full.type === 'tf') assert.equal(pts > 0, rv.picks[k] === full.correct, 'points only for right answers');
+      }
+    }
+  }
+  s = states.at(-1);
+  assert.equal(s.qn, planSize(len), 'every question asked');
+  assert.equal(s.board.length, names.length);
+  assert.ok(s.board[0].s >= s.board.at(-1).s);
+  assert.equal(s.board[0].r, 1);
+  const total = s.players.reduce((n, p) => n + p.s, 0);
+  assert.ok(total > 0);
+  return { s, host, mins: (now - 1_000_000) / 60000, jokers, phases };
+}
+
+for (const len of ['short', 'std', 'long']) {
+  const { s, mins, jokers } = play({ len });
+  console.log(`${len}: ${s.qn} questions in ${mins.toFixed(1)} min (fake clock), jokers ${jokers}, board ${s.board.map((r) => r.k + ' ' + r.s).join(', ')}`);
+  console.log('   awards:', s.awards.map((a) => `${a.t} → ${a.k} (${a.d})`).join(' | '));
+}
+
+// ---- odds and ends ----
+{
+  let now = 5_000_000;
+  const out = [];
+  const host = new GameHost({ room: 'ODDS', roster: [{ name: 'Dom', av: 'santa' }, { name: 'Ang', av: 'mrsclaus' }], now: () => now, onState: (s) => out.push(s) });
+  host.handle({ t: 'join', pid: 'a', name: 'Guest', av: 'santa' });      // santa is saved for Dom
+  host.handle({ t: 'join', pid: 'b', name: 'dom' });                    // roster name, any case
+  host.tick();
+  let s = out.at(-1);
+  assert.equal(s.players.find((p) => p.k === 'guest').av !== 'santa', true, 'reserved character stays reserved');
+  assert.equal(s.players.find((p) => p.k === 'dom').av, 'santa');
+  assert.equal(s.players.find((p) => p.k === 'dom').n, 'Dom', 'roster spelling wins');
+  host.handle({ t: 'join', pid: 'c', name: 'Dom' });                    // Dom's phone reloaded with a new id
+  host.tick();
+  s = out.at(-1);
+  assert.equal(s.players.filter((p) => p.k === 'dom').length, 1, 'same name is the same player');
+  assert.equal(s.players.find((p) => p.k === 'dom').pid, 'c');
+  host.handle({ t: 'join', pid: 'a', name: 'Guest', av: 'penguin' });   // character swap
+  host.tick();
+  assert.equal(out.at(-1).players.find((p) => p.k === 'guest').av, 'penguin');
+  // quizmaster hand-over when their phone goes quiet
+  assert.equal(out.at(-1).qm, 'guest');
+  for (let i = 0; i < 400; i++) { now += 100; host.handle({ t: 'hi', pid: 'c' }); host.tick(); }
+  assert.equal(out.at(-1).qm, 'dom', 'controls pass to someone still here');
+  // pause holds the clock
+  host.handle({ t: 'ctl', pid: 'c', act: 'start' }); host.tick();
+  assert.equal(out.at(-1).phase, 'round');
+  host.handle({ t: 'ctl', pid: 'c', act: 'pause' });
+  for (let i = 0; i < 300; i++) { now += 100; host.handle({ t: 'hi', pid: 'c' }); host.tick(); }
+  assert.equal(out.at(-1).phase, 'round', 'paused game does not move on');
+  assert.equal(out.at(-1).paused, true);
+  host.handle({ t: 'ctl', pid: 'c', act: 'resume' });
+  for (let i = 0; i < 80; i++) { now += 100; host.handle({ t: 'hi', pid: 'c' }); host.tick(); }
+  assert.equal(out.at(-1).phase, 'ready');
+  // save and restore mid-game keeps going
+  const snap = JSON.parse(JSON.stringify(host.snapshot()));
+  const oldEpoch = snap.S.epoch;
+  now += 60_000;
+  const out2 = [];
+  const host2 = new GameHost({ room: 'ODDS', snapshot: snap, now: () => now, onState: (s) => out2.push(s) });
+  host2.tick();
+  assert.equal(out2.at(-1).phase, 'ready');
+  assert.notEqual(out2.at(-1).epoch, oldEpoch);
+  for (let i = 0; i < 100; i++) { now += 100; host2.handle({ t: 'hi', pid: 'c' }); host2.tick(); }
+  assert.equal(out2.at(-1).phase, 'question');
+  // junk is ignored
+  for (const junk of [null, 5, {}, { t: 'ans' }, { t: 'ans', pid: 'c', q: 1, a: 99 }, { t: 'ans', pid: 'zzz', q: 1, a: 0 }, { t: 'join', pid: 'x', name: '<b>' }, { t: 'emo', pid: 'c', x: '<script>' }]) host2.handle(junk);
+  host2.tick();
+  assert.equal(out2.at(-1).ans.length, 0);
+}
+console.log('engine: all checks passed');
