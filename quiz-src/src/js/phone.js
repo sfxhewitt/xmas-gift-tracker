@@ -195,7 +195,7 @@ export function mountPhone(root, { room, pid, send, onLeaveRoom }) {
     }
     const joker = q.type !== 'vote' && me.j
       ? `<button class="joker ${jokerArmed ? 'on' : ''}" data-act="joker">${emojiHtml('🃏')}<span>${jokerArmed ? 'Joker on: double points this question' : 'Play your Joker (double points, once per game)'}</span></button>` : '';
-    const head = `<p class="q-echo">${q.emoji ? `<span class="q-emoji">${emojiHtml(q.emoji)}</span>` : ''}${esc(q.text)}</p>`;
+    const head = `<p class="q-echo">${q.quote ? `<span class="q-quote">“${esc(q.quote)}”</span>` : ''}${q.tiles ? `<span class="q-tiles">${esc(q.tiles)}</span>` : ''}${q.emoji ? `<span class="q-emoji">${emojiHtml(q.emoji)}</span>` : ''}${esc(q.text)}</p>`;
     if (q.type === 'mc') return `<div class="answer">${head}<div class="abtns">${q.opts.map((o, i) => `<button class="abtn o${i}" data-act="ans" data-a="${i}"><span class="shape">${shapeSvg(i)}</span><span>${esc(o)}</span></button>`).join('')}</div>${joker}</div>`;
     if (q.type === 'tf') return `<div class="answer">${head}<div class="abtns tf"><button class="abtn o3" data-act="ans" data-a="0"><span class="shape">${TICK}</span><span>True</span></button><button class="abtn o0" data-act="ans" data-a="1"><span class="shape">${CROSS}</span><span>False</span></button></div>${joker}</div>`;
     if (q.type === 'num') return `<div class="answer">${head}<form class="numform" data-form="num"><input id="numIn" inputmode="numeric" pattern="[0-9,. ]*" autocomplete="off" enterkeyhint="send" maxlength="12" placeholder="Your guess"><span class="unit">${esc(q.unit || '')}</span><button class="btn primary huge" type="submit">Lock it in</button></form>${joker}</div>`;

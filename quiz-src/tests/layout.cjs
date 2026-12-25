@@ -34,11 +34,11 @@ const NAMES = ['Danny', 'Michelle', 'Josh', 'Dom', 'Ang', 'Clare', 'Bartholomew'
   for (;;) {
     await sleep(100);
     if (Date.now() - t0 > 6 * 60000) { errors.push('timeout'); break; }
-    const s = await tv.evaluate(() => { const S = window.__host.S; return { phase: S.phase, qn: S.qn, ri: S.ri, type: S.cur ? S.cur.q.type : '', emoji: !!(S.cur && S.cur.q.emoji), long: S.cur ? S.cur.q.text.length : 0 }; });
+    const s = await tv.evaluate(() => { const S = window.__host.S; return { phase: S.phase, qn: S.qn, ri: S.ri, type: S.cur ? S.cur.q.type : '', emoji: S.cur ? (S.cur.q.big ? 'flag' : S.cur.q.emoji ? 'emoji' : S.cur.q.quote ? 'quote' : S.cur.q.tiles ? 'tiles' : S.cur.q.tune ? 'tune' : S.cur.q.type === 'mc' && S.cur.q.opts.length === 2 ? 'versus' : '') : '', long: S.cur ? S.cur.q.text.length : 0 }; });
     const key = s.phase + s.qn + s.ri;
     if (key !== last) {
       last = key;
-      const tag = `${s.phase}-${s.phase === 'round' ? 'x' : s.phase === 'scores' ? 'x' : s.emoji ? 'emoji' : s.type}`;
+      const tag = `${s.phase}-${s.phase === 'round' ? 'x' : s.phase === 'scores' ? 'x' : s.emoji ? s.emoji : s.type}`;
       if (s.phase === 'question' && done !== s.qn) {
         done = s.qn;
         await sleep(350);

@@ -16,7 +16,7 @@ export function splitEmoji(str) {
     else {
       for (;;) {
         const n = cps[i + 1];
-        if (n === 0xfe0f || n === 0x20e3 || isTone(n)) g.push(cps[++i]);
+        if (n === 0xfe0f || n === 0x20e3 || isTone(n) || (n >= 0xe0020 && n <= 0xe007f)) g.push(cps[++i]);
         else if (n === 0x200d && cps[i + 2] !== undefined) { g.push(cps[++i]); g.push(cps[++i]); } else break;
       }
     }
@@ -34,4 +34,4 @@ export function emojiHtml(str, cls = 'emo') {
 
 // Emoji the screens use outside the question bank. The build copies the
 // image for each of these (and every emoji in the bank) into the site.
-export const UI_EMOJI = '👑🔥🃏🥇🥈🥉⭐📱👀⏳🔊🔇⏸️🎁🎅✅❌🎯💤';
+export const UI_EMOJI = '👑🔥🃏🥇🥈🥉⭐📱👀⏳🔊🔇⏸️🎁🎅✅❌🎯💤🎶';

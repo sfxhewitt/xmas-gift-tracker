@@ -150,6 +150,19 @@ img.emo { height: 1em; width: 1em; vertical-align: -.14em; display: inline-block
 .tv .strip.tight { gap: calc(var(--u) * .6); } .tv .strip.tight .pl { font-size: calc(var(--u) * 1.4); padding-right: calc(var(--u) * 1); gap: calc(var(--u) * .5); } .tv .strip.tight .av.sm { --s: calc(var(--u) * 3.2); } .tv .strip.tight .ps { font-size: calc(var(--u) * 1.25); } .tv .strip.tight .pn { max-width: calc(var(--u) * 6.2); }
 .tv .strip.mini { gap: calc(var(--u) * .9); } .tv .strip.mini .pl { padding: calc(var(--u) * .3); } .tv .strip.mini .pinfo { display: none; } .tv .strip.mini .badge { left: calc(var(--u) * 2.2); } .tv .strip.mini .gain { right: calc(var(--u) * -.6); font-size: calc(var(--u) * 1.4); }
 
+.tv .asking .qmain { justify-content: center; } .tv .asking .qopts { min-height: calc(var(--u) * 9); }
+.tv .asking .qtext { max-width: calc(var(--u) * 90); }
+.tv .asking .qtext.s0 { font-size: calc(var(--u) * 6.6); } .tv .asking .qtext.s1 { font-size: calc(var(--u) * 5.6); } .tv .asking .qtext.s2 { font-size: calc(var(--u) * 4.7); } .tv .asking .qtext.s3 { font-size: calc(var(--u) * 3.9); }
+.tv .asking .qemoji { font-size: calc(var(--u) * 12); } .tv .asking .qemoji.big { font-size: calc(var(--u) * 19); }
+.tv .qemoji.big { font-size: calc(var(--u) * 11); } .tv .asking .qemoji.tune .emo { animation: throb 1s infinite; }
+.tv .qmain div + .qtext, .tv .asking .qmain div + .qtext { font-size: calc(var(--u) * 3); color: var(--muted); }
+.tv .qquote { font-size: calc(var(--u) * 5); font-weight: 600; line-height: 1.15; margin-bottom: calc(var(--u) * 1.4); max-width: calc(var(--u) * 86); color: var(--gold); } .tv .qquote.long { font-size: calc(var(--u) * 4); }
+.tv .scene.q:not(.asking) .qquote { font-size: calc(var(--u) * 3.6); margin-bottom: calc(var(--u) * .7); } .tv .scene.q:not(.asking) .qmain div + .qtext { font-size: calc(var(--u) * 2.4); }
+.tv .asking .qquote { font-size: calc(var(--u) * 7); } .tv .asking .qquote.long { font-size: calc(var(--u) * 5.4); }
+.tv .tiles { display: flex; gap: calc(var(--u) * .7); justify-content: center; margin-bottom: calc(var(--u) * 1.8); --t: calc(var(--u) * 6.4); } .tv .tiles.many { --t: calc(var(--u) * 4.6); gap: calc(var(--u) * .45); }
+.tv .tiles span { width: var(--t); height: calc(var(--t) * 1.15); display: grid; place-items: center; background: #fff; color: var(--ink); border-radius: calc(var(--t) * .16); font-weight: 700; font-size: calc(var(--t) * .72); box-shadow: 0 calc(var(--t) * .07) 0 rgba(0, 0, 0, .35); } .tv .tiles i { width: calc(var(--t) * .25); }
+.tv .asknow { display: flex; align-items: center; gap: calc(var(--u) * 1.6); font-size: calc(var(--u) * 2.4); } .tv .asknow .emo { font-size: calc(var(--u) * 5); } .tv .asknow p { margin: 0; font-weight: 600; } .tv .asknow b { color: var(--gold); } .tv .asknow span { color: var(--muted); font-size: calc(var(--u) * 1.9); }
+
 /* scoreboard */
 .tv .scene.scores { align-items: center; }
 .tv .sc-title { font-size: calc(var(--u) * 3.6); margin: 0 0 calc(var(--u) * 1.6); font-weight: 600; flex: none; }
@@ -210,6 +223,7 @@ img.emo { height: 1em; width: 1em; vertical-align: -.14em; display: inline-block
 .ph .standing { margin-top: 14px; font-size: 16px; } .ph .standing b { color: var(--gold); }
 .result.good h2 { color: #7ae582; } .result.bad h2 { color: #ff8fa3; }
 .ph .q-echo { font-size: 19px; font-weight: 600; line-height: 1.3; margin: 0 0 14px; text-align: center; color: var(--snow); } .q-emoji { display: block; font-size: 42px; margin-bottom: 6px; } .q-emoji .emo { margin: 0 .06em; }
+.q-quote { display: block; color: var(--gold); font-size: 22px; margin-bottom: 6px; } .q-tiles { display: block; font-size: 27px; font-weight: 700; letter-spacing: .12em; color: var(--gold); margin-bottom: 4px; }
 .answer { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .abtns { display: grid; grid-template-columns: 1fr; gap: 12px; flex: 1; align-content: stretch; }
 .abtn { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 70px; padding: 12px 18px; border: 0; border-radius: 18px; color: #fff; font-size: 21px; font-weight: 600; text-align: left; line-height: 1.15; box-shadow: inset 0 -5px 0 rgba(0, 0, 0, .22); }

@@ -14,8 +14,9 @@ for (const [name, pool] of Object.entries(POOLS)) {
     assert.ok(q.text && q.text.length > 8, 'question has text');
     if (q.type === 'mc') {
       const all = [q.answer, ...q.wrong];
-      assert.equal(all.length, 4, `four options: ${q.text}`);
-      assert.equal(new Set(all.map((s) => s.toLowerCase())).size, 4, `options differ: ${q.text}`);
+      const want = q.tune ? 1 : q.cat === 'versus' ? 2 : 4; // a tune's wrong answers are picked in play
+      assert.equal(all.length, want, `right number of options: ${q.text}`);
+      assert.equal(new Set(all.map((s) => s.toLowerCase())).size, want, `options differ: ${q.text}`);
       for (const o of all) assert.ok(o && o.length <= 40, `option length ok: ${q.text} / ${o}`);
     }
     if (q.type === 'num') assert.ok(Number.isFinite(q.correct));
@@ -25,7 +26,12 @@ console.log('bank:', Object.fromEntries(Object.entries(POOLS).map(([k, v]) => [k
 for (const len of Object.keys(LENGTHS)) {
   const used = new Set();
   for (let g = 0; g < 6; g++) {
-    const { rounds, total } = buildGame(len, used);
+    const { rounds, total } = buildGame(len, used, Math.random, { audio: g % 2 === 0, month: g < 3 ? 12 : 6 });
+    if (g >= 3) assert.ok(!rounds.some((r) => r.key === 'xmas'), 'no Christmas round in June');
+    for (const r of rounds) for (const q of r.qs) {
+      if (q.type === 'mc') { assert.equal(new Set(q.opts).size, q.opts.length); assert.ok(q.correct >= 0 && q.opts.length >= 2); }
+      if (q.tune) assert.ok(g % 2 === 0 && q.opts.length === 4, 'tunes only when the TV has sound');
+    }
     assert.equal(total, planSize(len));
     const seen = new Set();
     for (const r of rounds) for (const q of r.qs) { assert.ok(!seen.has(q.id), 'no repeat inside a game'); seen.add(q.id); used.add(q.id); }
@@ -63,7 +69,7 @@ function play({ len = 'std', names = ['Danny', 'Michelle', 'Josh', 'Dom', 'Ang',
     if (s.phase === 'ready') { assert.ok(!s.q.opts, 'no options during the read-through'); assert.ok(!s.rv); }
     if (s.phase === 'question') {
       assert.ok(!s.rv, 'no reveal data while answering');
-      assert.ok(!('correct' in s.q), 'answer never sent with the question');
+      assert.ok(!('correct' in s.q) && !('tune' in s.q), 'answer never sent with the question');
       const full = host.S.cur.q;
       names.forEach((n, i) => {
         const tag = s.qn + ':' + i;

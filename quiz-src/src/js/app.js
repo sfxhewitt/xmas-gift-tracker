@@ -11,7 +11,7 @@ import { GameHost } from './host.js';
 import { mountTV } from './tv.js';
 import { mountPhone } from './phone.js';
 import { startSnow } from './fx.js';
-import { unlockAudio, audioReady, music } from './audio.js';
+import { unlockAudio, audioReady, isMuted, music } from './audio.js';
 import { CAST } from './avatars.js';
 import { $, store, uid, cleanName, esc } from './util.js';
 
@@ -69,8 +69,9 @@ function startTV() {
   };
   const host = new GameHost({
     room, roster, snapshot: fresh, used: store('qz-used') || [], speed,
-    onState: (pub) => { tv.update(pub); if (link) link.send(pub); },
+    onState: (pub) => { tv.update(pub, host.S.cur && host.S.cur.q.tune); if (link) link.send(pub); },
     onSave: save,
+    canPlay: () => audioReady() && !isMuted(),
   });
   if (!fresh && roster.length) host.setRoster(roster);
   link = new RoomLink({ room, role: 'host', onMessage: (m) => host.handle(m), onStatus: (up, total) => tv.status(up, total) });

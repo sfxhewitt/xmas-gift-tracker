@@ -40,7 +40,7 @@ cpSync(join(here, 'fonts/fredoka.woff2'), join(dist, 'fonts/fredoka.woff2'));
 const { POOLS, ROUNDS } = await import(join(src, 'js/questions.js'));
 const { REACTIONS } = await import(join(src, 'js/host.js'));
 const { splitEmoji, emojiFile, UI_EMOJI } = await import(join(src, 'js/emoji.js'));
-const strings = [...POOLS.emoji.map((q) => q.emoji), ...Object.values(ROUNDS).map((r) => r.icon), ...REACTIONS, UI_EMOJI];
+const strings = [...Object.values(POOLS).flat().map((q) => q.emoji || ''), ...Object.values(ROUNDS).map((r) => r.icon), ...REACTIONS, UI_EMOJI];
 const twemoji = dirname(require.resolve('@twemoji/svg/package.json'));
 const need = new Set(strings.flatMap((s) => splitEmoji(s).map(emojiFile)));
 const missing = [];

@@ -78,6 +78,37 @@ function noise(at, dur, o = {}) {
 const N = (n) => 440 * 2 ** ((n - 69) / 12); // MIDI note → Hz
 const bell = (at, vol = 0.05, bus) => { noise(at, 0.09, { from: 9000, filter: 'highpass', vol, bus }); tone(N(103), at, 0.12, { type: 'triangle', vol: vol * 0.6, bus }); };
 
+// Name That Tune. Everything goes through its own volume control, so a tune
+// can be cut off the moment the answer is shown.
+let tuneBus = null;
+export function stopTune() {
+  if (!tuneBus) return;
+  const b = tuneBus;
+  tuneBus = null;
+  try { b.gain.setTargetAtTime(0, ctx.currentTime, 0.06); setTimeout(() => b.disconnect(), 500); } catch {}
+}
+export function playTune(t, times = 1) {
+  stopTune();
+  if (!t || !audioReady() || muted) return;
+  tuneBus = ctx.createGain();
+  tuneBus.gain.value = 1;
+  tuneBus.connect(master);
+  const beat = 60 / t.bpm;
+  let at = 0.15;
+  for (let i = 0; i < times; i++) {
+    for (const [n, len] of t.notes) {
+      const d = len * beat;
+      if (n !== null) {
+        tone(N(n), at, Math.max(0.12, d * 0.95), { type: 'triangle', vol: 0.34, bus: tuneBus });
+        tone(N(n + 12), at, Math.max(0.1, d * 0.6), { type: 'sine', vol: 0.1, bus: tuneBus });
+        tone(N(n - 12), at, Math.max(0.12, d * 0.9), { type: 'sine', vol: 0.12, bus: tuneBus });
+      }
+      at += d;
+    }
+    at += 1.2;
+  }
+}
+
 export const sfx = {
   join() { tone(N(84), 0, 0.12, { type: 'triangle', vol: 0.18 }); tone(N(88), 0.07, 0.12, { type: 'triangle', vol: 0.17 }); tone(N(91), 0.14, 0.22, { type: 'triangle', vol: 0.16 }); bell(0.14, 0.06); },
   lock() { tone(N(79), 0, 0.07, { type: 'square', vol: 0.05 }); tone(N(86), 0.05, 0.1, { type: 'square', vol: 0.04 }); },

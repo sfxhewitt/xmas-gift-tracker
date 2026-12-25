@@ -8,8 +8,9 @@ Open that address on the TV (a Fire TV's Silk browser is fine). It shows a QR co
 
 ## What's in a game
 
-- **Seven kinds of round:** Christmas Cracker, Pot Luck, True or False, Family Vote, Emoji Cinema, Closest Wins and a Double Points Finale.
-- **300 questions** across Christmas, general knowledge, science, geography, history, film and TV, music, sport, food, gaming and tech, and Liverpool. A TV remembers what it has asked, so nothing repeats until a pool runs dry.
+- **The TV shows only the question.** The choices are on the phones, and appear on the TV with the right answer once everyone is in.
+- **Rounds:** General Knowledge, Movie Quotes, Guess the Song (with tunes the TV plays), True or False, Family Vote, Closest Wins and a Double Points Finale, plus a random pick of Emoji Cinema, Flag Day, Word Up, Odd One Out and Head to Head. A Christmas round and carols can turn up in December only.
+- **Over 600 questions**, none about politics. A TV remembers what it has asked, so nothing repeats until a pool runs dry.
 - **Three lengths:** Quick (17 questions, about 10 minutes), Classic (28, about 18) and Marathon (41, about 28).
 - **Scoring:** 500 for a right answer plus up to 500 for speed. Three right in a row adds 100, five adds 200. Closest Wins pays by how near you were. Family Vote pays everyone who voted with the majority.
 - **One Joker each** per game: play it before answering to double that question.

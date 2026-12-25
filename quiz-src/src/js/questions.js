@@ -4,6 +4,8 @@
 // Multiple choice rows: [question, correct, wrong, wrong, wrong, fact]
 // The options are shuffled each time a question is asked.
 import { hash, shuffle } from './util.js';
+import { QUOTES, SONG_EMOJI, ARTISTS, FLAGS, SCRAMBLE, VOWELS, ODD, VERSUS } from './bank2.js';
+import { TUNES } from './tunes.js';
 
 const XMAS = [
   ["In the song ‘The Twelve Days of Christmas’, what is given on the fifth day?", "Five gold rings", "Five calling birds", "Five French hens", "Five geese a-laying", "Counting every repeat, the song hands over 364 gifts in total."],
@@ -30,7 +32,7 @@ const XMAS = [
   ["Which fish is the traditional Christmas Eve dinner in Poland and Czechia?", "Carp", "Cod", "Salmon", "Herring", "Some families keep it swimming in the bath until the big day."],
   ["Which fruit is used to make a Christingle?", "An orange", "An apple", "A lemon", "A pear", "The orange stands for the world and the candle for light."],
   ["Who plays the Prime Minister in the film ‘Love Actually’?", "Hugh Grant", "Colin Firth", "Liam Neeson", "Alan Rickman", ""],
-  ["What is the title of Band Aid’s 1984 Christmas number one?", "Do They Know It’s Christmas?", "Feed the World", "Last Christmas", "Merry Christmas Everyone", "‘Feed the world’ is the line everybody remembers, but it isn’t the title."],
+  ["What is the title of Band Aid’s 1984 Christmas number one?", "Do They Know It’s Christmas?", "Feed the World", "Last Christmas", "Merry Christmas Everyone", "Plenty of people think it’s called Feed the World, the slogan on the record sleeve."],
   ["Which country is credited with starting the tradition of the Christmas tree?", "Germany", "England", "Sweden", "The United States", "Prince Albert helped make it fashionable in Britain."],
   ["In the UK, Twelfth Night is traditionally the deadline for doing what?", "Taking down the decorations", "Sending thank-you cards", "Finishing the leftovers", "Opening the last present", ""],
   ["Which of these is NOT a traditional name for one of the Three Wise Men?", "Barnabas", "Caspar", "Melchior", "Balthazar", ""],
@@ -108,7 +110,6 @@ const MIX = {
     ["Which of the Seven Wonders of the Ancient World stood at Alexandria?", "The Lighthouse", "The Colossus", "The Hanging Gardens", "The Temple of Artemis", ""],
     ["Who painted the ceiling of the Sistine Chapel?", "Michelangelo", "Leonardo da Vinci", "Raphael", "Botticelli", ""],
     ["Which ship carried the Pilgrims to America in 1620?", "The Mayflower", "The Santa Maria", "The Endeavour", "The Golden Hind", ""],
-    ["Who was Britain’s Prime Minister on VE Day in May 1945?", "Winston Churchill", "Clement Attlee", "Neville Chamberlain", "Anthony Eden", "Attlee took over two months later."],
     ["Which civilisation built Machu Picchu?", "The Inca", "The Aztecs", "The Maya", "The Olmecs", ""],
     ["Which English king was killed at the Battle of Hastings in 1066?", "Harold II", "William I", "Edward the Confessor", "Richard I", ""],
     ["In which year did Britain switch to decimal money?", "1971", "1966", "1975", "1980", "Decimal Day was 15 February 1971."],
@@ -295,10 +296,8 @@ const NUM = [
   ["How many bones are there in the adult human body?", 206, "bones", "Babies are born with around 300. Many fuse together as we grow."],
   ["How many keys are there on a standard piano?", 88, "keys", "52 white and 36 black."],
   ["How many episodes of ‘Friends’ were made?", 236, "episodes", ""],
-  ["How many countries are members of the United Nations?", 193, "countries", ""],
   ["How tall is Mount Everest, in metres?", 8849, "metres", ""],
   ["By road, how many miles is it from Land’s End to John o’ Groats?", 874, "miles", ""],
-  ["How many MPs sit in the House of Commons?", 650, "MPs", ""],
   ["In which year did the Beatles release ‘Sgt. Pepper’s Lonely Hearts Club Band’?", 1967, "", ""],
   ["Counting every repeat, how many gifts are given in ‘The Twelve Days of Christmas’?", 364, "gifts", "One for every day of the year except Christmas Day."],
   ["How many spaces are there around a Monopoly board?", 40, "spaces", ""],
@@ -349,6 +348,10 @@ const VOTE = [
 ];
 
 const mc = (cat, label, row) => ({ id: hash(row[0]), type: 'mc', cat, catLabel: label, text: row[0], answer: row[1], wrong: [row[2], row[3], row[4]], fact: row[5] || '' });
+const SMALL = new Set(['and', 'of', 'the', 'in', 'on', 'a', 'to', 'is']);
+// "FISH AND CHIPS" → "Fish and Chips"
+export const titleCase = (s) => s.toLowerCase().split(' ').map((w, i) => (i && SMALL.has(w) ? w : w.replace(/^[^a-z]*[a-z]/, (m) => m.toUpperCase()).replace(/-[a-z]/g, (m) => m.toUpperCase()))).join(' ');
+const an = (what) => (/^(an?|something|the) /.test(what) ? what : 'a ' + what);
 
 export const POOLS = {
   xmas: XMAS.map((r) => mc('xmas', 'Christmas', r)),
@@ -357,26 +360,53 @@ export const POOLS = {
   emoji: EMOJI.map((r) => ({ id: hash(r[0] + r[1]), type: 'mc', cat: 'emoji', catLabel: 'Emoji Cinema', text: `Which ${r[5]} is this?`, emoji: r[0], answer: r[1], wrong: [r[2], r[3], r[4]], fact: '' })),
   num: NUM.map((r) => ({ id: hash(r[0]), type: 'num', cat: 'num', catLabel: 'Closest Wins', text: r[0], correct: r[1], unit: r[2], fact: r[3] || '' })),
   vote: VOTE.map((t) => ({ id: hash(t), type: 'vote', cat: 'vote', catLabel: 'Family Vote', text: 'Who is most likely to ' + t, fact: '' })),
+  quotes: QUOTES.map((r) => ({ id: hash('quote' + r[0]), type: 'mc', cat: 'quotes', catLabel: 'Movie Quotes', text: 'Which film is this line from?', quote: r[0], answer: r[1], wrong: [r[2], r[3], r[4]], fact: '' })),
+  songs: [
+    ...SONG_EMOJI.map((r) => ({ id: hash('song' + r[0] + r[1]), type: 'mc', cat: 'songemoji', catLabel: 'Guess the Song', text: 'Which song is this?', emoji: r[0], answer: r[1], wrong: [r[2], r[3], r[4]], fact: '' })),
+    ...ARTISTS.map((r) => ({ id: hash('artist' + r[0]), type: 'mc', cat: 'artist', catLabel: 'Guess the Song', text: `Who had hits with ${r[0]}?`, answer: r[1], wrong: [r[2], r[3], r[4]], fact: '' })),
+  ],
+  // The wrong answers for a tune are three other tunes of the same kind,
+  // picked when the question is asked.
+  tunes: TUNES.map((t) => ({ id: 'tune-' + t.id, type: 'mc', cat: 'tune', group: t.group, catLabel: 'Name That Tune', text: 'Name that tune', tune: t.id, answer: t.title, wrong: [], fact: t.fact })),
+  flags: FLAGS.map((r) => ({ id: hash('flag' + r[1]), type: 'mc', cat: 'flags', catLabel: 'Flag Day', text: 'Whose flag is this?', emoji: r[0], big: true, answer: r[1], wrong: [r[2], r[3], r[4]], fact: '' })),
+  words: [
+    ...SCRAMBLE.map((r) => ({ id: hash('scramble' + r[0]), type: 'mc', cat: 'scramble', catLabel: 'Scrambled', text: `Unscramble the letters to find ${r[1]}`, scramble: r[0], answer: titleCase(r[0]), wrong: [r[2], r[3], r[4]].map(titleCase), fact: '' })),
+    ...VOWELS.map((r) => ({ id: hash('vowels' + r[0]), type: 'mc', cat: 'vowels', catLabel: 'Missing Vowels', text: `The vowels have gone missing. Name ${an(r[1])}`, vowels: r[0], answer: titleCase(r[0]), wrong: [r[2], r[3], r[4]].map(titleCase), fact: '' })),
+  ],
+  odd: ODD.map((r) => ({ id: hash('odd' + r.slice(0, 4).join()), type: 'mc', cat: 'odd', catLabel: 'Odd One Out', text: 'Which is the odd one out?', answer: r[0], wrong: [r[1], r[2], r[3]], fact: r[4] })),
+  versus: VERSUS.map((r) => ({ id: hash('versus' + r[0] + r[1]), type: 'mc', cat: 'versus', catLabel: 'Head to Head', text: r[0], answer: r[1], wrong: [r[2]], fact: r[3] })),
 };
 
 export const ROUNDS = {
-  xmas: { pool: 'xmas', type: 'mc', title: 'Christmas Cracker', icon: '🎄', blurb: 'Festive facts to warm you up. Faster answers score more.' },
-  pot: { pool: 'mix', type: 'mc', title: 'Pot Luck', icon: '🎲', blurb: 'A bit of everything, from snooker to the solar system.' },
+  gk: { pool: 'mix', type: 'mc', title: 'General Knowledge', icon: '🧠', blurb: 'A bit of everything, from snooker to the solar system. Faster answers score more.' },
+  quotes: { pool: 'quotes', type: 'mc', title: 'Movie Quotes', icon: '🎬', blurb: 'Famous lines from famous films. Name the film.' },
+  songs: { pool: 'songs', type: 'mc', title: 'Guess the Song', icon: '🎵', blurb: 'Song titles in emoji, big hits, and tunes played by the telly.' },
   tf: { pool: 'tf', type: 'tf', title: 'True or False', icon: '⚡', blurb: 'Quick-fire. Trust your gut and tap fast.' },
   vote: { pool: 'vote', type: 'vote', title: 'Family Vote', icon: '🗳️', blurb: 'No right answers. Vote the same way as most people to score.' },
-  emoji: { pool: 'emoji', type: 'mc', title: 'Emoji Cinema', icon: '🎬', blurb: 'Name the film or TV show from the emojis.' },
+  emoji: { pool: 'emoji', type: 'mc', title: 'Emoji Cinema', icon: '🍿', blurb: 'Name the film or TV show from the emojis.' },
+  flags: { pool: 'flags', type: 'mc', title: 'Flag Day', icon: '🏁', blurb: 'One flag on the telly. Whose is it?' },
+  words: { pool: 'words', type: 'mc', title: 'Word Up', icon: '🔤', blurb: 'Scrambled letters and missing vowels.' },
+  odd: { pool: 'odd', type: 'mc', title: 'Odd One Out', icon: '🕵️', blurb: 'Three belong together. Spot the one that doesn’t.' },
+  versus: { pool: 'versus', type: 'mc', title: 'Head to Head', icon: '🥊', blurb: 'Two choices. Only one can win.' },
   num: { pool: 'num', type: 'num', title: 'Closest Wins', icon: '🎯', blurb: 'Type in a number. The nearest guess takes the most points.' },
-  brain: { pool: 'mix', type: 'mc', title: 'Second Helpings', icon: '🍽️', blurb: 'More pot luck. Keep those streaks alive.' },
+  xmas: { pool: 'xmas', type: 'mc', title: 'Christmas Cracker', icon: '🎄', blurb: 'A festive round, because it’s that time of year.' },
   finale: { pool: 'mix', type: 'mc', title: 'Double Points Finale', icon: '🏆', blurb: 'Everything counts double. It’s still anyone’s game.', double: true },
 };
 
+// Every game has the core rounds. The "specials" are drawn at random each
+// time, so two games in a row don't feel the same.
+const SPECIALS = ['emoji', 'flags', 'words', 'odd', 'versus'];
 export const LENGTHS = {
-  short: { label: 'Quick', mins: 10, plan: [['xmas', 3], ['pot', 3], ['tf', 3], ['vote', 1], ['emoji', 2], ['num', 2], ['finale', 3]] },
-  std: { label: 'Classic', mins: 18, plan: [['xmas', 4], ['pot', 5], ['tf', 5], ['vote', 2], ['emoji', 4], ['num', 3], ['finale', 5]] },
-  long: { label: 'Marathon', mins: 28, plan: [['xmas', 5], ['pot', 6], ['tf', 6], ['vote', 2], ['emoji', 5], ['num', 4], ['brain', 6], ['vote', 1], ['finale', 6]] },
+  short: { label: 'Quick', mins: 12, n: { gk: 3, quotes: 3, songs: 3, tf: 3, vote: 1, num: 2, finale: 3 }, specials: 1, each: 3 },
+  std: { label: 'Classic', mins: 20, n: { gk: 4, quotes: 4, songs: 4, tf: 4, vote: 2, num: 3, finale: 4 }, specials: 2, each: 3 },
+  long: { label: 'Marathon', mins: 32, n: { gk: 5, quotes: 5, songs: 5, tf: 5, vote: 2, num: 4, finale: 5 }, specials: 4, each: 4 },
 };
+const ORDER = ['gk', 'quotes', 0, 'songs', 'tf', 'vote', 1, 2, 'num', 3, 'finale'];
 
-export const planSize = (len) => (LENGTHS[len] || LENGTHS.std).plan.reduce((n, [, c]) => n + c, 0);
+export const planSize = (len) => {
+  const spec = LENGTHS[len] || LENGTHS.std;
+  return Object.values(spec.n).reduce((a, b) => a + b, 0) + spec.specials * spec.each;
+};
 
 // Pick `n` questions nobody has seen yet. `taken` are ids already in this
 // game's plan; `used` are ids asked in earlier games on this TV. When a pool
@@ -407,25 +437,66 @@ function draw(pool, n, used, taken, rand, spread) {
   return out;
 }
 
+// "LIVERPOOL" → the same letters in a different order.
+function scrambled(word, rand) {
+  const letters = word.replace(/[^A-Z]/g, '').split('');
+  for (let i = 0; i < 20; i++) {
+    const s = shuffle(letters, rand).join('');
+    if (s !== letters.join('') && s.slice(0, 3) !== letters.slice(0, 3).join('')) return s;
+  }
+  return letters.reverse().join('');
+}
+
+// "FISH AND CHIPS" → "FSH NDC HPS": consonants only, spaced so the word
+// breaks give nothing away.
+function devowelled(phrase) {
+  const c = phrase.replace(/[^A-Z]/g, '').replace(/[AEIOU]/g, '');
+  const size = c.length <= 6 ? 2 : 3, out = [];
+  for (let i = 0; i < c.length; i += size) out.push(c.slice(i, i + size));
+  if (out.length > 1 && out[out.length - 1].length === 1) out[out.length - 2] += out.pop();
+  return out.join(' ');
+}
+
 // Turn a bank entry into a question ready to ask: shuffled options and the
 // index of the right one.
 function ready(q, rand) {
-  if (q.type === 'mc') {
-    const opts = shuffle([q.answer, ...q.wrong], rand);
-    return { id: q.id, type: 'mc', catLabel: q.catLabel, text: q.text, emoji: q.emoji || '', opts, correct: opts.indexOf(q.answer), fact: q.fact };
-  }
   if (q.type === 'tf') return { id: q.id, type: 'tf', catLabel: q.catLabel, text: q.text, opts: ['True', 'False'], correct: q.truth ? 0 : 1, fact: q.fact };
   if (q.type === 'num') return { id: q.id, type: 'num', catLabel: q.catLabel, text: q.text, correct: q.correct, unit: q.unit, fact: q.fact };
-  return { id: q.id, type: 'vote', catLabel: q.catLabel, text: q.text, fact: '' };
+  if (q.type === 'vote') return { id: q.id, type: 'vote', catLabel: q.catLabel, text: q.text, fact: '' };
+  let wrong = q.wrong;
+  if (q.tune) wrong = shuffle(TUNES.filter((t) => t.group === q.group && t.id !== q.tune), rand).slice(0, 3).map((t) => t.title);
+  const opts = shuffle([q.answer, ...wrong], rand);
+  const out = { id: q.id, type: 'mc', catLabel: q.catLabel, text: q.text, opts, correct: opts.indexOf(q.answer), fact: q.fact };
+  if (q.emoji) out.emoji = q.emoji;
+  if (q.big) out.big = true;
+  if (q.quote) out.quote = q.quote;
+  if (q.tune) out.tune = q.tune;
+  if (q.scramble) out.tiles = scrambled(q.scramble, rand);
+  if (q.vowels) out.tiles = devowelled(q.vowels);
+  return out;
 }
 
-export function buildGame(len, used, rand = Math.random) {
+// opts.audio: the TV can play sound, so tunes can be included.
+// opts.month: 1 to 12. December brings out the carols and the Christmas round.
+export function buildGame(len, used, rand = Math.random, opts = {}) {
   const spec = LENGTHS[len] || LENGTHS.std;
+  const festive = opts.month === 12;
+  const specials = shuffle(festive ? [...SPECIALS, 'xmas'] : SPECIALS, rand).slice(0, spec.specials);
+  const keys = ORDER.map((k) => (typeof k === 'number' ? specials[k] : k)).filter(Boolean);
   const taken = new Set();
-  const rounds = spec.plan.map(([key, n]) => {
+  const rounds = keys.map((key) => {
     const def = ROUNDS[key];
-    const qs = draw(POOLS[def.pool], n, used, taken, rand, def.pool === 'mix').map((q) => ready(q, rand));
-    return { key, type: def.type, title: def.title, icon: def.icon, blurb: def.blurb, double: !!def.double, qs };
+    const n = spec.n[key] || spec.each;
+    let picked;
+    if (key === 'songs' && opts.audio) {
+      // Tunes and song questions take turns, starting with a tune.
+      const tunePool = POOLS.tunes.filter((q) => festive || q.group !== 'carol');
+      const tunes = draw(tunePool, Math.ceil(n / 2), used, taken, rand, false);
+      const songs = draw(POOLS.songs, n - tunes.length, used, taken, rand, true);
+      picked = [];
+      for (let i = 0; i < n; i++) picked.push(i % 2 === 0 ? tunes.shift() || songs.shift() : songs.shift() || tunes.shift());
+    } else picked = draw(POOLS[def.pool], n, used, taken, rand, ['mix', 'songs', 'words'].includes(def.pool));
+    return { key, type: def.type, title: def.title, icon: def.icon, blurb: def.blurb, double: !!def.double, qs: picked.map((q) => ready(q, rand)) };
   });
   return { rounds, total: rounds.reduce((n, r) => n + r.qs.length, 0) };
 }

@@ -24,6 +24,7 @@ const errors = [];
   const sp = BROKER ? BROKER + '&speed=' + SPEED : '?speed=' + SPEED;
   await tv.goto(`${BASE}${sp}#tv=1&names=${NAMES.map((n, i) => n + ':' + AVS[i]).join(',')}`);
   await tv.waitForSelector('.lobby .qr svg');
+  await tv.keyboard.press('a'); // any button switches the sound on, which lets tunes in
   await sleep(1200);
   const shot = async (page, name) => { await page.screenshot({ path: `${OUT}/${name}.png` }); };
   await shot(tv, '01-tv-lobby-empty');
@@ -68,11 +69,11 @@ const errors = [];
   for (;;) {
     await sleep(120);
     if (Date.now() - t0 > 12 * 60000) { errors.push('game did not finish in time'); break; }
-    const s = await tv.evaluate(() => { const S = window.__host.S; return { phase: S.phase, qn: S.qn, ri: S.ri, type: S.cur ? S.cur.q.type : '', emoji: !!(S.cur && S.cur.q.emoji), round: S.plan ? S.plan[S.ri].key : '' }; });
+    const s = await tv.evaluate(() => { const S = window.__host.S; return { phase: S.phase, qn: S.qn, ri: S.ri, type: S.cur ? S.cur.q.type : '', emoji: S.cur ? (S.cur.q.big ? 'flag' : S.cur.q.emoji ? 'emoji' : S.cur.q.quote ? 'quote' : S.cur.q.tiles ? 'tiles' : S.cur.q.tune ? 'tune' : S.cur.q.type === 'mc' && S.cur.q.opts.length === 2 ? 'versus' : '') : '', round: S.plan ? S.plan[S.ri].key : '' }; });
     const key = s.phase + s.qn + s.ri;
     if (key !== lastKey) {
       lastKey = key;
-      const tag = `${s.phase}-${s.phase === 'round' || s.phase === 'scores' ? s.round : s.emoji ? 'emoji' : s.type}`;
+      const tag = `${s.phase}-${s.phase === 'round' || s.phase === 'scores' ? s.round : s.emoji ? s.emoji : s.type}`;
       if (!seen.has(tag) && s.phase !== 'lobby') {
         seen.add(tag);
         const wait = s.phase === 'reveal' ? 1500 : s.phase === 'scores' ? 1900 : s.phase === 'final' ? 3300 : 700;
@@ -85,6 +86,8 @@ const errors = [];
       if (s.phase === 'final') break;
     }
     if (s.phase === 'question' && answeredQ !== s.qn) {
+      const leaked = await tv.evaluate(() => { const S = window.__host.S; return S.phase === 'question' && document.querySelectorAll('.opt, .cand').length > 0; });
+      if (leaked) errors.push('the TV showed the choices during question ' + s.qn);
       answeredQ = s.qn;
       // pause/resume once, mid-game, from the quizmaster's phone
       if (s.qn === 3 && !paused) {

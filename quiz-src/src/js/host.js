@@ -16,12 +16,14 @@ export const REACTIONS = ['😂', '👏', '🔥', '😱', '❤️', '🎉', '�
 const newStats = () => ({ right: 0, wrong: 0, best: 0, fastest: 0, votes: 0, numWins: 0, jokerGain: 0 });
 
 export class GameHost {
-  constructor({ room, roster = [], snapshot = null, used = [], now = () => Date.now(), rand = Math.random, speed = 1, onState = () => {}, onSave = () => {} }) {
+  constructor({ room, roster = [], snapshot = null, used = [], now = () => Date.now(), rand = Math.random, speed = 1, onState = () => {}, onSave = () => {}, canPlay = () => false, month = () => new Date().getMonth() + 1 }) {
     this.now = now;
     this.rand = rand;
     this.speed = speed;
     this.onState = onState;
     this.onSave = onSave;
+    this.canPlay = canPlay; // can this screen play tunes out loud?
+    this.month = month;
     this.used = new Set(snapshot && snapshot.room === room ? snapshot.used || used : used);
     this.events = [];
     this.dirty = true;
@@ -241,7 +243,7 @@ export class GameHost {
   _startGame() {
     const S = this.S;
     if (!S.players.length) return;
-    const { rounds, total } = buildGame(S.set.len, this.used, this.rand);
+    const { rounds, total } = buildGame(S.set.len, this.used, this.rand, { audio: !!this.canPlay(), month: this.month() });
     S.plan = rounds;
     S.total = total;
     S.gameNo++;
@@ -286,7 +288,7 @@ export class GameHost {
     S.rv = null;
     S.cur = { q, answers: {}, startedAt: 0, dur: 0, closing: false, vopts: null };
     this.used.add(q.id);
-    this._phase('ready', clamp(1700 + 48 * q.text.length, T.readyMin, T.readyMax));
+    this._phase('ready', clamp(1700 + 48 * (q.text.length + (q.quote || '').length), T.readyMin, T.readyMax));
   }
 
   _openQuestion() {
@@ -452,7 +454,10 @@ export class GameHost {
     }
     if (S.cur && (S.phase === 'ready' || S.phase === 'question' || S.phase === 'reveal')) {
       const c = S.cur, q = c.q;
-      pub.q = { type: q.type, cat: q.catLabel, text: q.text, emoji: q.emoji || undefined, unit: q.type === 'num' ? q.unit : undefined };
+      pub.q = { type: q.type, cat: q.catLabel, text: q.text, emoji: q.emoji || undefined, big: q.big || undefined, quote: q.quote || undefined, tiles: q.tiles || undefined, unit: q.type === 'num' ? q.unit : undefined };
+      // The tune's name is the answer, so it is only used on this screen: the
+      // public state just says that there is one.
+      if (q.tune) pub.q.music = true;
       if (S.phase !== 'ready') {
         pub.q.opts = q.type === 'vote' ? c.vopts : q.opts;
         pub.q.dur = c.dur;
