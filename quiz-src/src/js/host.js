@@ -136,7 +136,8 @@ export class GameHost {
       p.seen = this.now();
       if (m.av && m.av !== p.av && this._avatarFree(m.av, p)) p.av = m.av;
     }
-    if (!S.qm || !this._byKey(S.qm)) S.qm = p.key;
+    if (this._boss()) this._qmFailover(true);
+    else if (!S.qm || !this._byKey(S.qm)) S.qm = p.key;
     this._changed(true);
   }
 
@@ -170,6 +171,7 @@ export class GameHost {
   _control(p, m) {
     const S = this.S, qm = p.key === S.qm;
     if (m.act === 'qm') {
+      if (this._boss()) return;
       // In the lobby anyone can take the controls; mid-game only if the
       // quizmaster's phone has gone quiet.
       const cur = this._byKey(S.qm);
@@ -407,10 +409,22 @@ export class GameHost {
     this.S.awards = out;
   }
 
+  // With a family list, the first name on it is always the quizmaster.
+  _boss() { return this.S.roster.length ? playerKey(this.S.roster[0].name) : null; }
+
+  // Drop the current game and go back to the lobby with everyone still in.
+  reset() { if (this.S.phase !== 'lobby') this._toLobby(); this._qmFailover(true); }
+
   // If the quizmaster's phone disappears, hand the controls to someone who
   // is still here.
   _qmFailover(now) {
-    const S = this.S, cur = this._byKey(S.qm);
+    const S = this.S, boss = this._boss();
+    if (boss) {
+      const want = this._byKey(boss) ? boss : null;
+      if (S.qm !== want) { S.qm = want; this._changed(true); }
+      return;
+    }
+    const cur = this._byKey(S.qm);
     if (cur && (this._on(cur) || (!now && this.now() - cur.seen < 25000))) return;
     const next = S.players.filter((p) => this._on(p)).sort((a, b) => a.joined - b.joined)[0];
     if (next && next.key !== S.qm) { S.qm = next.key; this._changed(true); }

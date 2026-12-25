@@ -55,6 +55,7 @@ function startTV() {
   const roster = given.length ? given : store('qz-roster') || [];
   const snap = store('qz-host');
   const fresh = snap && snap.room === room && Date.now() - snap.at < 3 * HOUR ? snap : null;
+  const reset = hp.get('reset') === '1';
   const speed = Math.max(0.2, Number(params.get('speed')) || 1);
 
   const joinUrl = `${base}${keep}#${room}`;
@@ -74,6 +75,7 @@ function startTV() {
     canPlay: () => audioReady() && !isMuted(),
   });
   if (!fresh && roster.length) host.setRoster(roster);
+  if (reset) host.reset();
   link = new RoomLink({ room, role: 'host', onMessage: (m) => host.handle(m), onStatus: (up, total) => tv.status(up, total) });
   window.__host = host;
   host.send();

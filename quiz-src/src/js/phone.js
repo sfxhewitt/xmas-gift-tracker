@@ -105,7 +105,7 @@ export function mountPhone(root, { room, pid, send, onLeaveRoom }) {
   function renderFoot() {
     const show = S && me && ['lobby', 'round', 'reveal', 'scores', 'final'].includes(S.phase);
     const qmP = S && byKey(S.qm);
-    const orphan = !!(show && S.phase !== 'lobby' && me.k !== S.qm && (!qmP || !qmP.on));
+    const orphan = !!(show && !S.roster.length && S.phase !== 'lobby' && me.k !== S.qm && (!qmP || !qmP.on));
     const sig = `${!!show}|${orphan}`;
     if (foot.dataset.on === sig) return;
     foot.dataset.on = sig;
@@ -172,7 +172,7 @@ export function mountPhone(root, { room, pid, send, onLeaveRoom }) {
         const no = inUse.has(id) || held.has(id);
         return `<button class="castbtn ${id === me.av ? 'on' : ''}" data-act="av" data-av="${id}" ${no ? 'disabled' : ''}><span class="av">${avatarSvg(id)}</span><i>${esc(avatarName(id))}</i></button>`;
       }).join('')}</div></details>
-      <div class="lobby-links">${qm ? '' : '<button class="btn ghost small" data-act="qm">Make me Quizmaster</button>'}<button class="btn ghost small" data-act="notme">I’m not ${esc(me.n)}</button></div>
+      <div class="lobby-links">${qm || S.roster.length ? '' : '<button class="btn ghost small" data-act="qm">Make me Quizmaster</button>'}<button class="btn ghost small" data-act="notme">I’m not ${esc(me.n)}</button></div>
     </div>`;
   }
 

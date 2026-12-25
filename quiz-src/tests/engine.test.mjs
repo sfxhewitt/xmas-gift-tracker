@@ -131,7 +131,9 @@ for (const len of ['short', 'std', 'long']) {
   host.tick();
   assert.equal(out.at(-1).players.find((p) => p.k === 'guest').av, 'penguin');
   // quizmaster hand-over when their phone goes quiet
-  assert.equal(out.at(-1).qm, 'guest');
+  assert.equal(out.at(-1).qm, 'dom', 'first on the family list is quizmaster, whoever joined first');
+  host.handle({ t: 'ctl', pid: 'a', act: 'qm' }); host.tick();
+  assert.equal(out.at(-1).qm, 'dom', 'and nobody can take it off them');
   for (let i = 0; i < 400; i++) { now += 100; host.handle({ t: 'hi', pid: 'c' }); host.tick(); }
   assert.equal(out.at(-1).qm, 'dom', 'controls pass to someone still here');
   // pause holds the clock
@@ -144,6 +146,14 @@ for (const len of ['short', 'std', 'long']) {
   host.handle({ t: 'ctl', pid: 'c', act: 'resume' });
   for (let i = 0; i < 80; i++) { now += 100; host.handle({ t: 'hi', pid: 'c' }); host.tick(); }
   assert.equal(out.at(-1).phase, 'ready');
+  {
+    const snap = JSON.parse(JSON.stringify(host.snapshot())), o = [];
+    const h = new GameHost({ room: 'ODDS', snapshot: snap, now: () => now, onState: (s) => o.push(s) });
+    h.reset(); h.tick();
+    assert.equal(o.at(-1).phase, 'lobby', 'reset goes back to the lobby');
+    assert.equal(o.at(-1).players.length, 2, 'with everyone still in');
+    assert.equal(o.at(-1).qm, 'dom');
+  }
   // save and restore mid-game keeps going
   const snap = JSON.parse(JSON.stringify(host.snapshot()));
   const oldEpoch = snap.S.epoch;
