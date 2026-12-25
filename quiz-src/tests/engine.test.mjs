@@ -155,3 +155,74 @@ for (const len of ['short', 'std', 'long']) {
   assert.equal(out2.at(-1).ans.length, 0);
 }
 console.log('engine: all checks passed');
+
+// ---- names that collide with things every object has ----
+{
+  let now = 9_000_000;
+  const out = [];
+  const host = new GameHost({ room: 'ODD2', now: () => now, onState: (s) => out.push(JSON.parse(JSON.stringify(s))) });
+  const pids = { a: 'Constructor', b: '__proto__', c: 'Sam' };
+  for (const [pid, name] of Object.entries(pids)) host.handle({ t: 'join', pid, name });
+  const beat = () => { now += 100; for (const pid of Object.keys(pids)) host.handle({ t: 'hi', pid }); host.tick(); };
+  beat();
+  assert.equal(out.at(-1).players.length, 3, 'odd names can still join');
+  assert.deepEqual(out.at(-1).players.map((p) => p.n), ['Constructor', '__proto__', 'Sam'], 'and keep the name they typed');
+  for (const p of out.at(-1).players) assert.ok(!(p.k in {}), `player key "${p.k}" must not be a built-in property name`);
+  host.handle({ t: 'ctl', pid: 'a', act: 'set', len: 'constructor' });   // not a real game length
+  host.handle({ t: 'ctl', pid: 'a', act: 'set', pace: '__proto__' });
+  assert.equal(host.S.set.len, 'std');
+  assert.equal(host.S.set.pace, 'normal');
+  host.handle({ t: 'ctl', pid: 'a', act: 'set', len: 'short' });
+  host.handle({ t: 'ctl', pid: 'a', act: 'start' });
+  let guard = 0;
+  while (out.at(-1).phase !== 'question') { assert.ok(++guard < 5000); beat(); }
+  assert.deepEqual(out.at(-1).ans, [], 'nobody has answered before anyone answers');
+  const q = host.S.cur.q;
+  host.handle({ t: 'ans', pid: 'a', q: 1, a: q.correct });
+  host.handle({ t: 'ans', pid: 'b', q: 1, a: (q.correct + 1) % q.opts.length });
+  beat();
+  assert.equal(out.at(-1).phase, 'question', 'still waiting for the third player');
+  assert.equal(out.at(-1).ans.length, 2);
+  host.handle({ t: 'ans', pid: 'c', q: 1, a: q.correct });
+  while (out.at(-1).phase !== 'reveal') { assert.ok(++guard < 5000); beat(); }
+  const rv = out.at(-1).rv, P = out.at(-1).players;
+  assert.equal(Object.keys(rv.picks).length, 3);
+  assert.ok(rv.pts[P[0].k] > 0 && rv.pts[P[2].k] > 0, 'right answers score');
+  assert.equal(rv.pts[P[1].k], 0, 'the wrong one does not');
+  assert.equal(rv.ok[P[0].k], true);
+}
+
+// ---- a paused game keeps its time when the TV page reloads ----
+{
+  let now = 20_000_000;
+  const out = [];
+  const host = new GameHost({ room: 'PAUS', now: () => now, onState: (s) => out.push(s) });
+  host.handle({ t: 'join', pid: 'a', name: 'Sam' });
+  host.handle({ t: 'join', pid: 'b', name: 'Alex' });
+  const beat = (h, o) => { now += 100; h.handle({ t: 'hi', pid: 'a' }); h.handle({ t: 'hi', pid: 'b' }); h.tick(); };
+  host.handle({ t: 'ctl', pid: 'a', act: 'start' });
+  let guard = 0;
+  while (out.at(-1)?.phase !== 'question') { assert.ok(++guard < 5000); beat(host); }
+  for (let i = 0; i < 10; i++) beat(host);            // one second into a 20 second question
+  host.handle({ t: 'ctl', pid: 'a', act: 'pause' });
+  host.tick();
+  const leftAtPause = out.at(-1).left;
+  assert.ok(leftAtPause > 18000 && leftAtPause < 19500, 'about 19 seconds left: ' + leftAtPause);
+  const snap = JSON.parse(JSON.stringify(host.snapshot()));
+  now += 60_000;                                      // the TV page is gone for a minute
+  const out2 = [];
+  const host2 = new GameHost({ room: 'PAUS', snapshot: snap, now: () => now, onState: (s) => out2.push(s) });
+  host2.tick();
+  assert.equal(out2.at(-1).paused, true, 'still paused after the reload');
+  assert.equal(out2.at(-1).left, leftAtPause, 'same time left after the reload');
+  for (let i = 0; i < 50; i++) beat(host2);
+  assert.equal(out2.at(-1).phase, 'question', 'a paused question waits');
+  host2.handle({ t: 'ctl', pid: 'a', act: 'resume' });
+  host2.tick();
+  const s = out2.at(-1);
+  assert.equal(s.paused, false);
+  assert.ok(Math.abs(s.pe - now - leftAtPause) < 300, 'resuming gives the remaining time back: ' + (s.pe - now));
+  for (let i = 0; i < 50; i++) beat(host2);
+  assert.equal(out2.at(-1).phase, 'question', 'and the question is still open five seconds later');
+}
+console.log('engine: review cases passed');

@@ -3,7 +3,7 @@
 // access in this file, so a whole game can be played under Node in tests.
 import { buildGame, LENGTHS } from './questions.js';
 import { CAST } from './avatars.js';
-import { uid, clamp, cleanName, COLOURS } from './util.js';
+import { uid, clamp, cleanName, playerKey, has, COLOURS } from './util.js';
 
 const T = { round: 5200, readyMin: 3200, readyMax: 7000, reveal: 9000, revealLong: 11500, scores: 10500, grace: 900 };
 const TIMER = { mc: 20000, tf: 12000, num: 30000, vote: 25000 };
@@ -42,11 +42,13 @@ export class GameHost {
     const S = snap.S, d = this.now() - (snap.at || this.now());
     S.epoch = uid(6);
     S.seq = 0;
+    // A paused game needs no adjusting: the time left is measured from the
+    // moment it was paused, and resuming moves everything on by the gap.
     if (S.pe && !S.paused) {
       S.ps += d;
       S.pe += d;
       if (S.cur && S.cur.startedAt) S.cur.startedAt += d;
-    } else if (S.paused) S.pausedAt += d;
+    }
     for (const p of S.players) p.seen = 0;
     return S;
   }
@@ -59,7 +61,7 @@ export class GameHost {
     const seen = new Set(), out = [];
     for (const r of Array.isArray(list) ? list : []) {
       const name = cleanName(r && r.name);
-      const key = name.toLowerCase();
+      const key = playerKey(name);
       if (!name || seen.has(key) || out.length >= MAX_PLAYERS) continue;
       seen.add(key);
       out.push({ name, av: CAST.includes(r.av) ? r.av : null });
@@ -80,8 +82,8 @@ export class GameHost {
     if (!CAST.includes(av)) return false;
     if (this.S.players.some((p) => p !== me && p.av === av)) return false;
     // A character saved for a family member who hasn't joined yet stays theirs.
-    const reserved = this.S.roster.find((r) => r.av === av && !this._byKey(r.name.toLowerCase()));
-    return !reserved || reserved.name.toLowerCase() === me.key;
+    const reserved = this.S.roster.find((r) => r.av === av && !this._byKey(playerKey(r.name)));
+    return !reserved || playerKey(reserved.name) === me.key;
   }
 
   // ---- messages from phones -------------------------------------------
@@ -105,7 +107,7 @@ export class GameHost {
   _join(m) {
     const S = this.S, name = cleanName(m.name);
     if (!name) return;
-    const key = name.toLowerCase();
+    const key = playerKey(name);
     let p = this._byKey(key);
     const mine = this._byPid(m.pid);
     if (mine && mine !== p) {
@@ -116,7 +118,7 @@ export class GameHost {
     }
     if (!p) {
       if (S.players.length >= MAX_PLAYERS) return;
-      const ri = S.roster.findIndex((r) => r.name.toLowerCase() === key);
+      const ri = S.roster.findIndex((r) => playerKey(r.name) === key);
       const rost = S.roster[ri];
       p = { key, pid: m.pid, name: rost ? rost.name : name, av: null, col: 0, score: 0, streak: 0, joker: true, seen: this.now(), joined: this.now(), prevScore: 0, prevRank: 0, st: newStats() };
       const want = [m.av, rost && rost.av, ...CAST].find((a) => a && this._avatarFree(a, p));
@@ -181,8 +183,8 @@ export class GameHost {
       case 'resume': this._pause(false); break;
       case 'set':
         if (S.phase !== 'lobby') break;
-        if (LENGTHS[m.len]) S.set.len = m.len;
-        if (PACE[m.pace]) S.set.pace = m.pace;
+        if (has(LENGTHS, m.len)) S.set.len = m.len;
+        if (has(PACE, m.pace)) S.set.pace = m.pace;
         this._changed(true);
         break;
       case 'kick': {

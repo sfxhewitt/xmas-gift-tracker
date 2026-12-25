@@ -131,9 +131,7 @@ const errors = [];
   console.log('awards', end.awards.map((a) => `${a.t}:${a.k}`).join(' '));
   // a phone that reloads comes straight back as the same player
   await phones[2].reload();
-  await phones[2].waitForSelector('.final, .center', { timeout: 8000 });
-  await sleep(1500);
-  const back = await phones[2].evaluate(() => document.querySelector('.pt-name b')?.textContent);
+  const back = await phones[2].waitForFunction(() => { const el = document.querySelector('.pt-name b'); return el && el.textContent === 'Josh'; }, null, { timeout: 20000 }).then(() => 'Josh').catch(() => 'nobody');
   if (back !== 'Josh') errors.push('reloaded phone did not come back as Josh: ' + back);
   // play again → lobby keeps everyone
   await phones[0].click('[data-act="lobby"]');
@@ -144,9 +142,9 @@ const errors = [];
   // the TV page reloading keeps the room and the players
   await tv.reload();
   await tv.waitForSelector('.lobby .qr svg');
-  await sleep(2500);
+  await tv.waitForFunction(() => window.__host.S.players.filter((p) => Date.now() - p.seen < 9000).length >= 6, null, { timeout: 20000 }).catch(() => {});
   const after = await tv.evaluate(() => ({ room: window.__host.S.room, n: window.__host.S.players.length, on: window.__host.S.players.filter((p) => Date.now() - p.seen < 9000).length }));
-  if (after.room !== room || after.n !== 6) errors.push('TV reload lost the room: ' + JSON.stringify(after));
+  if (after.room !== room || after.n !== 6 || after.on !== 6) errors.push('TV reload lost the room or the phones: ' + JSON.stringify(after));
   console.log('after TV reload', JSON.stringify(after));
   await shot(tv, '94-tv-after-reload');
   console.log(errors.length ? 'ERRORS:\n' + errors.join('\n') : 'no errors');

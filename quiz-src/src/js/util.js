@@ -55,3 +55,13 @@ export function hash(text) {
 export const COLOURS = ['#ff5d73', '#4cc9f0', '#ffd166', '#7ae582', '#c77dff', '#ff9f1c', '#f15bb5', '#2ec4b6', '#a3e635', '#8ea8ff', '#ff7b54', '#e9c46a'];
 
 export const cleanName = (s) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12);
+
+// A player is looked up by their name in lower case. A couple of names
+// ("constructor", "__proto__") are also the names of things every JavaScript
+// object already has, which would make that player look as if they had
+// answered before they had. Those get an underscore on the end.
+export const playerKey = (name) => {
+  const k = String(name).toLowerCase();
+  return k in {} ? k + '_' : k;
+};
+export const has = (obj, key) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(obj, key);

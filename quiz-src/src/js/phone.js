@@ -1,7 +1,7 @@
 // The phone controller. It joins a room, shows the right buttons for
 // whatever the TV is doing, and keeps re-sending an answer until the TV's
 // own state shows that it arrived.
-import { esc, $, fmt, ordinal, store, cleanName, COLOURS } from './util.js';
+import { esc, $, fmt, ordinal, store, cleanName, playerKey } from './util.js';
 import { avatarSvg, avatarName, CAST } from './avatars.js';
 import { emojiHtml } from './emoji.js';
 import { shapeSvg, av } from './tv.js';
@@ -144,7 +144,7 @@ export function mountPhone(root, { room, pid, send, onLeaveRoom }) {
     if (joining) return `<div class="center"><div class="spinner"></div><h2>Joining as ${esc(saved.name)}…</h2></div>`;
     const taken = new Map(S.players.map((p) => [p.k, p]));
     const names = S.roster.map((r) => {
-      const p = taken.get(r.name.toLowerCase());
+      const p = taken.get(playerKey(r.name));
       return `<button class="namebtn ${p ? 'taken' : ''}" data-act="name" data-name="${esc(r.name)}"><span class="av">${avatarSvg(p ? p.av : r.av)}</span><b>${esc(r.name)}</b>${p ? '<i>already in · tap if this is you</i>' : ''}</button>`;
     }).join('');
     return `<div class="pick">
@@ -160,7 +160,7 @@ export function mountPhone(root, { room, pid, send, onLeaveRoom }) {
   function viewLobby() {
     const qm = S.qm === me.k, qmP = byKey(S.qm), len = LENGTHS[S.set.len] || LENGTHS.std;
     const inUse = new Set(S.players.filter((p) => p !== me).map((p) => p.av));
-    const held = new Set(S.roster.filter((r) => r.name.toLowerCase() !== me.k && !byKey(r.name.toLowerCase())).map((r) => r.av));
+    const held = new Set(S.roster.filter((r) => playerKey(r.name) !== me.k && !byKey(playerKey(r.name))).map((r) => r.av));
     return `<div class="lobby">
       <div class="you">${av(me, 'xl')}<h2>You’re in, ${esc(me.n)}!</h2><p>You’re playing as <b>${esc(avatarName(me.av))}</b></p></div>
       ${qm ? `<div class="qmbox">

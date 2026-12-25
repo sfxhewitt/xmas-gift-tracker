@@ -2,7 +2,7 @@
 // relative to the screen so it looks the same at 960×540 (how a Fire TV's
 // browser sees a 1080p telly) as on a 4K set.
 import qrcode from '../vendor/qrcode.js';
-import { esc, $, $$, fmt, ordinal, COLOURS } from './util.js';
+import { esc, $, $$, fmt, ordinal, playerKey, COLOURS } from './util.js';
 import { avatarSvg } from './avatars.js';
 import { emojiHtml } from './emoji.js';
 import { sfx, music, audioReady } from './audio.js';
@@ -130,8 +130,8 @@ export function mountTV(root, { joinUrl, displayUrl, room }) {
 
   function patchLobby(s) {
     const joined = new Map(s.players.map((p) => [p.k, p]));
-    const seats = s.roster.map((r) => joined.get(r.name.toLowerCase()) || { off: true, n: r.name, av: r.av, c: 0, k: r.name.toLowerCase() });
-    for (const p of s.players) if (!s.roster.some((r) => r.name.toLowerCase() === p.k)) seats.push(p);
+    const seats = s.roster.map((r) => joined.get(playerKey(r.name)) || { off: true, n: r.name, av: r.av, c: 0, k: playerKey(r.name) });
+    for (const p of s.players) if (!s.roster.some((r) => playerKey(r.name) === p.k)) seats.push(p);
     const sig = seats.map((p) => `${p.k}:${p.off ? 0 : 1}:${p.av}:${p.on ? 1 : 0}`).join('|') + s.qm;
     if (sig !== seatSig) {
       const before = new Set($$('.seat.on', root).map((el) => el.dataset.k));
