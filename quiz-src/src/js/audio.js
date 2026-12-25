@@ -78,35 +78,45 @@ function noise(at, dur, o = {}) {
 const N = (n) => 440 * 2 ** ((n - 69) / 12); // MIDI note → Hz
 const bell = (at, vol = 0.05, bus) => { noise(at, 0.09, { from: 9000, filter: 'highpass', vol, bus }); tone(N(103), at, 0.12, { type: 'triangle', vol: vol * 0.6, bus }); };
 
-// Name That Tune. Everything goes through its own volume control, so a tune
-// can be cut off the moment the answer is shown.
-let tuneBus = null;
-export function stopTune() {
-  if (!tuneBus) return;
-  const b = tuneBus;
-  tuneBus = null;
-  try { b.gain.setTargetAtTime(0, ctx.currentTime, 0.06); setTimeout(() => b.disconnect(), 500); } catch {}
+// The quizmaster's voice: one short recording per question, made ahead of
+// time. voice/clips.json lists each clip and how long it lasts. Without it
+// the quiz simply runs silently, as before.
+let clips = {}, voiceSrc = null;
+const buffers = new Map();
+export async function loadVoice() {
+  try { const r = await fetch('voice/clips.json', { cache: 'no-cache' }); if (r.ok) clips = await r.json(); } catch {}
 }
-export function playTune(t, times = 1) {
-  stopTune();
-  if (!t || !audioReady() || muted) return;
-  tuneBus = ctx.createGain();
-  tuneBus.gain.value = 1;
-  tuneBus.connect(master);
-  const beat = 60 / t.bpm;
-  let at = 0.15;
-  for (let i = 0; i < times; i++) {
-    for (const [n, len] of t.notes) {
-      const d = len * beat;
-      if (n !== null) {
-        tone(N(n), at, Math.max(0.12, d * 0.95), { type: 'triangle', vol: 0.34, bus: tuneBus });
-        tone(N(n + 12), at, Math.max(0.1, d * 0.6), { type: 'sine', vol: 0.1, bus: tuneBus });
-        tone(N(n - 12), at, Math.max(0.12, d * 0.9), { type: 'sine', vol: 0.12, bus: tuneBus });
-      }
-      at += d;
-    }
-    at += 1.2;
+export const voiceMs = (id) => (audioReady() && !muted && clips[id]) || 0;
+export function preloadVoice(id) {
+  if (!ctx || !clips[id]) return null;
+  if (!buffers.has(id)) {
+    if (buffers.size > 12) buffers.delete(buffers.keys().next().value);
+    buffers.set(id, fetch(`voice/${id}.mp3`).then((r) => { if (!r.ok) throw new Error('missing clip'); return r.arrayBuffer(); })
+      .then((b) => new Promise((ok, bad) => ctx.decodeAudioData(b, ok, bad))).catch(() => { buffers.delete(id); return null; }));
   }
+  return buffers.get(id);
+}
+export function stopVoice() {
+  const v = voiceSrc;
+  voiceSrc = null;
+  if (v && v.src) { try { v.src.stop(); } catch {} }
+  if (musicBus) musicBus.gain.setTargetAtTime(0.3, ctx.currentTime, 0.2);
+}
+export async function playVoice(id) {
+  stopVoice();
+  const p = voiceMs(id) && preloadVoice(id);
+  if (!p) return;
+  const me = (voiceSrc = { src: null });
+  const buf = await p;
+  if (!buf || voiceSrc !== me) return; // the game has moved on
+  me.src = ctx.createBufferSource();
+  me.src.buffer = buf;
+  const g = ctx.createGain();
+  g.gain.value = 1.25;
+  me.src.connect(g).connect(master);
+  musicBus.gain.setTargetAtTime(0.07, ctx.currentTime, 0.08); // music down while the voice talks
+  me.src.onended = () => { if (voiceSrc === me) stopVoice(); };
+  me.src.start();
 }
 
 export const sfx = {

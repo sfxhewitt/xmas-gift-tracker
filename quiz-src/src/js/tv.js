@@ -5,8 +5,7 @@ import qrcode from '../vendor/qrcode.js';
 import { esc, $, $$, fmt, ordinal, playerKey, COLOURS } from './util.js';
 import { avatarSvg } from './avatars.js';
 import { emojiHtml } from './emoji.js';
-import { sfx, music, audioReady, playTune, stopTune } from './audio.js';
-import { tuneById } from './tunes.js';
+import { sfx, music, audioReady, playVoice, stopVoice } from './audio.js';
 import { confetti, countUp } from './fx.js';
 import { LENGTHS, planSize } from './questions.js';
 
@@ -36,7 +35,7 @@ const sizeClass = (len, steps) => 's' + steps.findIndex((n) => len <= n);
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 export function mountTV(root, { joinUrl, displayUrl, room }) {
-  let tune = null, S = null, scene = '', sub = '', raf = 0, lastSec = -1, stripSig = '', seatSig = '', timers = [];
+  let say = null, S = null, scene = '', sub = '', raf = 0, lastSec = -1, stripSig = '', seatSig = '', timers = [];
   let net = { up: 0, total: 0 };
   const later = (fn, ms) => { const id = setTimeout(fn, ms); timers.push(id); return id; };
   const clearLater = () => { timers.forEach(clearTimeout); timers = []; };
@@ -56,16 +55,16 @@ export function mountTV(root, { joinUrl, displayUrl, room }) {
     return `q${s.gameNo}-${s.qn}`;
   }
 
-  function update(s, tuneId) {
+  function update(s, clip) {
     S = s;
-    tune = tuneId ? tuneById(tuneId) : null;
+    say = clip;
     const key = sceneKey(s);
     if (key !== scene) {
       scene = key;
       sub = '';
       stripSig = seatSig = '';
       clearLater();
-      stopTune();
+      stopVoice();
       build(s);
     }
     patch(s);
@@ -162,6 +161,7 @@ export function mountTV(root, { joinUrl, displayUrl, room }) {
     const r = s.round;
     music('carol');
     sfx.round();
+    later(() => playVoice(say), 900);
     stage.innerHTML = `<section class="scene round ${r.dbl ? 'dbl' : ''}">
       <div class="round-no">Round ${r.i + 1} <i>of ${r.of}</i></div>
       <div class="round-ico">${emojiHtml(r.icon)}</div>
@@ -185,10 +185,11 @@ export function mountTV(root, { joinUrl, displayUrl, room }) {
         <div class="timer" id="timer"><svg viewBox="0 0 44 44"><circle class="trk" cx="22" cy="22" r="19"/><circle class="arc" id="tarc" cx="22" cy="22" r="19" pathLength="100"/></svg><b id="tnum"></b></div>
       </header>
       <div class="qmain">
-        ${q.emoji ? `<div class="qemoji ${q.big ? 'big' : ''}">${emojiHtml(q.emoji)}</div>` : ''}${q.music ? `<div class="qemoji tune">${emojiHtml('🎶')}</div>` : ''}
+        ${q.emoji ? `<div class="qemoji ${q.big ? 'big' : ''}">${emojiHtml(q.emoji)}</div>` : ''}
         ${q.quote ? `<div class="qquote ${q.quote.length > 45 ? 'long' : ''}">“${esc(q.quote)}”</div>` : ''}${q.tiles ? `<div class="tiles ${q.tiles.length > 11 ? 'many' : ''}">${q.tiles.split('').map((ch) => (ch === ' ' ? '<i></i>' : `<span>${esc(ch)}</span>`)).join('')}</div>` : ''}
         <h1 class="qtext ${sizeClass(q.text.length, [50, 85, 125, 999])}">${esc(q.text)}</h1>
       </div>
+      <div class="ansbar" id="ansbar"></div>
       <div class="qopts" id="qopts"></div>
       <div class="fact" id="fact"></div>
       <footer class="strip" id="strip"></footer>
@@ -197,10 +198,9 @@ export function mountTV(root, { joinUrl, displayUrl, room }) {
 
   function patchQuestion(s) {
     if (sub !== s.phase) {
-      const from = sub;
       sub = s.phase;
       if (s.phase === 'ready') showReady(s);
-      else if (s.phase === 'question') showWaiting(s, from === 'ready');
+      else if (s.phase === 'question') showWaiting(s);
       else {
         showOptions(s);
         showReveal(s);
@@ -210,16 +210,18 @@ export function mountTV(root, { joinUrl, displayUrl, room }) {
   }
 
   function showReady(s) {
-    music(tune ? null : 'think');
+    music('think');
+    playVoice(say);
     $('#qopts', root).innerHTML = `<div class="getready"><span>Get ready…</span><div class="sweep"><i style="animation-duration:${Math.max(500, s.pe - Date.now())}ms"></i></div></div>`;
   }
 
   // While people are answering, the choices are on the phones only.
-  function showWaiting(s, fresh) {
+  function showWaiting(s) {
     const what = { num: 'Type your best guess on your phone. <b>Closest wins.</b>', vote: 'Vote on your phone' }[s.q.type] || 'Answer on your phone';
     $('.scene.q', root).classList.add('asking');
     $('#qopts', root).innerHTML = `<div class="asknow">${emojiHtml('📱')}<div><p>${what}</p><span id="lockedIn"></span></div></div>`;
-    if (tune) { music(null); if (fresh) playTune(tune, 2); } else { sfx.open(); music('think'); }
+    sfx.open();
+    music('think');
   }
 
   function showOptions(s) {
@@ -237,8 +239,7 @@ export function mountTV(root, { joinUrl, displayUrl, room }) {
   function showReveal(s) {
     const q = s.q, rv = s.rv, box = $('#qopts', root);
     music(null);
-    stopTune();
-    if (tune) later(() => playTune(tune, 1), 1100);
+    stopVoice();
     const anyRight = Object.values(rv.ok).some(Boolean);
     if (rv.type === 'mc' || rv.type === 'tf') {
       $$('.opt', box).forEach((el) => {
@@ -268,6 +269,12 @@ export function mountTV(root, { joinUrl, displayUrl, room }) {
       });
       sfx.reveal();
     }
+    // The answer in big green letters, on every kind of question.
+    const said = rv.type === 'num' ? `${rv.unit ? fmt(rv.correct) : rv.correct} ${rv.unit}` : rv.type === 'vote' ? (rv.split ? 'Nobody could agree' : rv.win.map((k) => byKey(k)?.n).filter(Boolean).join(' and ') || 'Nobody voted') : q.opts[rv.correct];
+    const bar = $('#ansbar', root);
+    bar.innerHTML = `<span class="ans-tick">${TICK}</span><i>${rv.type === 'vote' ? 'The family says' : 'The answer is'}</i><b>${esc(said)}</b>`;
+    bar.classList.add('show');
+    $('.scene.q', root).classList.add('told');
     const fact = $('#fact', root);
     let line = '';
     if (rv.type === 'vote') {

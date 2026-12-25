@@ -10,21 +10,24 @@ const TIMER = { mc: 20000, tf: 12000, num: 30000, vote: 25000 };
 const PACE = { relaxed: 1.5, normal: 1, quick: 0.7 };
 const NUM_POINTS = [1000, 750, 550, 400, 300, 250];
 const MAX_PLAYERS = 12;
+const SESSION_GAP = 5 * 3600e3;
 const ONLINE_MS = 11000;
 export const REACTIONS = ['😂', '👏', '🔥', '😱', '❤️', '🎉', '😭', '💩'];
 
 const newStats = () => ({ right: 0, wrong: 0, best: 0, fastest: 0, votes: 0, numWins: 0, jokerGain: 0 });
 
 export class GameHost {
-  constructor({ room, roster = [], snapshot = null, used = [], now = () => Date.now(), rand = Math.random, speed = 1, onState = () => {}, onSave = () => {}, canPlay = () => false, month = () => new Date().getMonth() + 1 }) {
+  constructor({ room, roster = [], snapshot = null, used = [], now = () => Date.now(), rand = Math.random, speed = 1, onState = () => {}, onSave = () => {}, voiceMs = () => 0, month = () => new Date().getMonth() + 1 }) {
     this.now = now;
     this.rand = rand;
     this.speed = speed;
     this.onState = onState;
     this.onSave = onSave;
-    this.canPlay = canPlay; // can this screen play tunes out loud?
+    this.voiceMs = voiceMs; // how long this screen will take to read a clip out (0: it can't)
     this.month = month;
-    this.used = new Set(snapshot && snapshot.room === room ? snapshot.used || used : used);
+    // When each question was last asked. Saves from before this kept only the
+    // ids, so those count as asked just now.
+    this.used = new Map((snapshot && snapshot.room === room ? snapshot.used || used : used).map((x) => (Array.isArray(x) ? x : [x, this.now()])));
     this.events = [];
     this.dirty = true;
     this.lastSent = 0;
@@ -245,7 +248,13 @@ export class GameHost {
   _startGame() {
     const S = this.S;
     if (!S.players.length) return;
-    const { rounds, total } = buildGame(S.set.len, this.used, this.rand, { audio: !!this.canPlay(), month: this.month() });
+    // Games played with less than five hours between questions are one session,
+    // even if it runs past midnight.
+    const times = [...this.used.values()].sort((a, b) => b - a);
+    let session = this.now();
+    for (const t of times) { if (session - t > SESSION_GAP) break; session = t; }
+    const { rounds, total } = buildGame(S.set.len, this.used, this.rand, { month: this.month(), session });
+    if (!total) return;
     S.plan = rounds;
     S.total = total;
     S.gameNo++;
@@ -255,7 +264,12 @@ export class GameHost {
     S.cur = S.rv = S.board = S.awards = null;
     for (const p of S.players) Object.assign(p, { score: 0, streak: 0, joker: true, prevScore: 0, prevRank: 0, st: newStats() });
     this.events.push({ e: 'start' });
-    this._phase('round', T.round);
+    this._roundIntro();
+  }
+
+  _roundIntro() {
+    const voice = this.voiceMs(this.S.plan[this.S.ri].say) * this.speed;
+    this._phase('round', Math.max(T.round, voice ? voice + 1500 : 0));
   }
 
   _toLobby() {
@@ -280,7 +294,7 @@ export class GameHost {
       case 'ready': this._openQuestion(); break;
       case 'question': this._reveal(); break;
       case 'reveal': this._afterReveal(); break;
-      case 'scores': this.S.ri++; this.S.qi = -1; this._phase('round', T.round); break;
+      case 'scores': this.S.ri++; this.S.qi = -1; this._roundIntro(); break;
     }
   }
 
@@ -289,8 +303,11 @@ export class GameHost {
     S.qn++;
     S.rv = null;
     S.cur = { q, answers: {}, startedAt: 0, dur: 0, closing: false, vopts: null };
-    this.used.add(q.id);
-    this._phase('ready', clamp(1700 + 48 * (q.text.length + (q.quote || '').length), T.readyMin, T.readyMax));
+    this.used.set(q.id, this.now());
+    // Answers open once the question has been read out, or after long enough
+    // to read it when there is no voice.
+    const voice = this.voiceMs(q.say) * this.speed;
+    this._phase('ready', voice ? Math.max(T.readyMin, voice + 900) : clamp(1700 + 48 * (q.text.length + (q.quote || '').length), T.readyMin, T.readyMax));
   }
 
   _openQuestion() {
@@ -469,9 +486,6 @@ export class GameHost {
     if (S.cur && (S.phase === 'ready' || S.phase === 'question' || S.phase === 'reveal')) {
       const c = S.cur, q = c.q;
       pub.q = { type: q.type, cat: q.catLabel, text: q.text, emoji: q.emoji || undefined, big: q.big || undefined, quote: q.quote || undefined, tiles: q.tiles || undefined, unit: q.type === 'num' ? q.unit : undefined };
-      // The tune's name is the answer, so it is only used on this screen: the
-      // public state just says that there is one.
-      if (q.tune) pub.q.music = true;
       if (S.phase !== 'ready') {
         pub.q.opts = q.type === 'vote' ? c.vopts : q.opts;
         pub.q.dur = c.dur;

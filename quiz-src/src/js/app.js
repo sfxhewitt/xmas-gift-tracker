@@ -11,7 +11,7 @@ import { GameHost } from './host.js';
 import { mountTV } from './tv.js';
 import { mountPhone } from './phone.js';
 import { startSnow } from './fx.js';
-import { unlockAudio, audioReady, isMuted, music } from './audio.js';
+import { unlockAudio, audioReady, music, loadVoice, voiceMs, preloadVoice } from './audio.js';
 import { CAST } from './avatars.js';
 import { $, store, uid, cleanName, esc } from './util.js';
 
@@ -65,14 +65,23 @@ function startTV() {
   const save = (s) => {
     // Phase changes arrive in bursts; write at most a couple of times a second.
     clearTimeout(saveTimer);
-    const write = () => { lastSave = Date.now(); store('qz-host', s); store('qz-used', s.used.slice(-400)); };
+    const write = () => { lastSave = Date.now(); store('qz-host', s); store('qz-used', s.used); };
     if (Date.now() - lastSave > 500) write(); else saveTimer = setTimeout(write, 500);
   };
+  // The clip to read out now, with the next one fetched ahead of time.
+  const voiceNow = () => {
+    const S = host.S, r = S.plan && S.plan[S.ri];
+    if (!r) return null;
+    const next = r.qs[S.qi + 1] || (S.plan[S.ri + 1] && S.plan[S.ri + 1]);
+    if (next) preloadVoice(next.say);
+    return S.phase === 'round' ? r.say : S.phase === 'ready' && S.cur ? S.cur.q.say : null;
+  };
+  loadVoice();
   const host = new GameHost({
     room, roster, snapshot: fresh, used: store('qz-used') || [], speed,
-    onState: (pub) => { tv.update(pub, host.S.cur && host.S.cur.q.tune); if (link) link.send(pub); },
+    onState: (pub) => { tv.update(pub, voiceNow()); if (link) link.send(pub); },
     onSave: save,
-    canPlay: () => audioReady() && !isMuted(),
+    voiceMs,
   });
   if (!fresh && roster.length) host.setRoster(roster);
   if (reset) host.reset();
@@ -81,6 +90,10 @@ function startTV() {
   host.send();
   setInterval(() => host.tick(), 200);
   addEventListener('pagehide', () => store('qz-host', host.snapshot()));
+
+  // The TV app allows sound straight away. Browsers wait for a button press.
+  unlockAudio();
+  setTimeout(() => { if (audioReady()) { music(host.S.phase === 'lobby' ? 'carol' : null); host.dirty = true; } }, 400);
 
   // Keep the TV awake, and switch the sound on at the first press of anything.
   wakeLock();

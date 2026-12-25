@@ -14,7 +14,7 @@ for (const [name, pool] of Object.entries(POOLS)) {
     assert.ok(q.text && q.text.length > 8, 'question has text');
     if (q.type === 'mc') {
       const all = [q.answer, ...q.wrong];
-      const want = q.tune ? 1 : q.cat === 'versus' ? 2 : 4; // a tune's wrong answers are picked in play
+      const want = q.cat === 'versus' ? 2 : 4;
       assert.equal(all.length, want, `right number of options: ${q.text}`);
       assert.equal(new Set(all.map((s) => s.toLowerCase())).size, want, `options differ: ${q.text}`);
       for (const o of all) assert.ok(o && o.length <= 40, `option length ok: ${q.text} / ${o}`);
@@ -24,17 +24,17 @@ for (const [name, pool] of Object.entries(POOLS)) {
 }
 console.log('bank:', Object.fromEntries(Object.entries(POOLS).map(([k, v]) => [k, v.length])), 'total', ids.size);
 for (const len of Object.keys(LENGTHS)) {
-  const used = new Set();
+  const used = new Map();
   for (let g = 0; g < 6; g++) {
-    const { rounds, total } = buildGame(len, used, Math.random, { audio: g % 2 === 0, month: g < 3 ? 12 : 6 });
+    const { rounds, total } = buildGame(len, used, Math.random, { month: g < 3 ? 12 : 6, session: 0 });
     if (g >= 3) assert.ok(!rounds.some((r) => r.key === 'xmas'), 'no Christmas round in June');
     for (const r of rounds) for (const q of r.qs) {
       if (q.type === 'mc') { assert.equal(new Set(q.opts).size, q.opts.length); assert.ok(q.correct >= 0 && q.opts.length >= 2); }
-      if (q.tune) assert.ok(g % 2 === 0 && q.opts.length === 4, 'tunes only when the TV has sound');
+      assert.ok(!used.has(q.id), 'no repeat between games');
     }
     assert.equal(total, planSize(len));
     const seen = new Set();
-    for (const r of rounds) for (const q of r.qs) { assert.ok(!seen.has(q.id), 'no repeat inside a game'); seen.add(q.id); used.add(q.id); }
+    for (const r of rounds) for (const q of r.qs) { assert.ok(!seen.has(q.id), 'no repeat inside a game'); seen.add(q.id); used.set(q.id, g + 1); }
   }
 }
 
@@ -69,7 +69,7 @@ function play({ len = 'std', names = ['Danny', 'Michelle', 'Josh', 'Dom', 'Ang',
     if (s.phase === 'ready') { assert.ok(!s.q.opts, 'no options during the read-through'); assert.ok(!s.rv); }
     if (s.phase === 'question') {
       assert.ok(!s.rv, 'no reveal data while answering');
-      assert.ok(!('correct' in s.q) && !('tune' in s.q), 'answer never sent with the question');
+      assert.ok(!('correct' in s.q), 'answer never sent with the question');
       const full = host.S.cur.q;
       names.forEach((n, i) => {
         const tag = s.qn + ':' + i;
@@ -242,3 +242,29 @@ console.log('engine: all checks passed');
   assert.equal(out2.at(-1).phase, 'question', 'and the question is still open five seconds later');
 }
 console.log('engine: review cases passed');
+
+// ---- one session never repeats a question, however long it runs ----
+{
+  let now = Date.UTC(2026, 11, 25, 19), out = null;
+  const h = new GameHost({ room: 'SESS', now: () => now, speed: 1, month: () => 12, onState: (s) => { out = s; } });
+  h.handle({ t: 'join', pid: 'p', name: 'Sam' });
+  const asked = [];
+  const game = () => {
+    h.handle({ t: 'ctl', pid: 'p', act: out && out.phase === 'final' ? 'start' : 'start' }); h.tick();
+    for (let i = 0; i < 4000 && out.phase !== 'final'; i++) {
+      now += 4000; h.handle({ t: 'hi', pid: 'p' });
+      if (h.S.phase === 'ready' && asked.at(-1) !== h.S.cur.q.id) asked.push(h.S.cur.q.id);
+      h.tick();
+      if (h.S.phase === 'ready' && asked.at(-1) !== h.S.cur.q.id) asked.push(h.S.cur.q.id);
+    }
+    assert.equal(out.phase, 'final');
+  };
+  h.handle({ t: 'ctl', pid: 'p', act: 'set', len: 'long' });
+  for (let g = 0; g < 14; g++) game(); // well past midnight
+  assert.equal(new Set(asked).size, asked.length, 'no question twice in one session');
+  const first = asked.length;
+  now += 24 * 3600e3;
+  for (let g = 0; g < 2; g++) game();
+  assert.ok(asked.length > first + 60, 'the next day there is still a full game to play');
+  console.log('session: ' + first + ' questions in a row without a repeat');
+}
