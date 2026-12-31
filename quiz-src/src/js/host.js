@@ -17,13 +17,14 @@ export const REACTIONS = ['😂', '👏', '🔥', '😱', '❤️', '🎉', '�
 const newStats = () => ({ right: 0, wrong: 0, best: 0, fastest: 0, votes: 0, numWins: 0, jokerGain: 0 });
 
 export class GameHost {
-  constructor({ room, roster = [], snapshot = null, used = [], now = () => Date.now(), rand = Math.random, speed = 1, onState = () => {}, onSave = () => {}, voiceMs = () => 0, month = () => new Date().getMonth() + 1 }) {
+  constructor({ room, roster = [], snapshot = null, used = [], now = () => Date.now(), rand = Math.random, speed = 1, onState = () => {}, onSave = () => {}, voiceMs = () => 0, audio = () => false, month = () => new Date().getMonth() + 1 }) {
     this.now = now;
     this.rand = rand;
     this.speed = speed;
     this.onState = onState;
     this.onSave = onSave;
-    this.voiceMs = voiceMs; // how long this screen will take to read a clip out (0: it can't)
+    this.voiceMs = voiceMs;
+    this.audio = audio; // how long this screen will take to read a clip out (0: it can't)
     this.month = month;
     // When each question was last asked. Saves from before this kept only the
     // ids, so those count as asked just now.
@@ -253,7 +254,7 @@ export class GameHost {
     const times = [...this.used.values()].sort((a, b) => b - a);
     let session = this.now();
     for (const t of times) { if (session - t > SESSION_GAP) break; session = t; }
-    const { rounds, total } = buildGame(S.set.len, this.used, this.rand, { month: this.month(), session });
+    const { rounds, total } = buildGame(S.set.len, this.used, this.rand, { month: this.month(), session, audio: this.audio() });
     if (!total) return;
     S.plan = rounds;
     S.total = total;
@@ -327,7 +328,7 @@ export class GameHost {
   _reveal() {
     const S = this.S, c = S.cur, q = c.q, ans = c.answers;
     const mult = S.plan[S.ri].double ? 2 : 1;
-    const rv = { type: q.type, picks: {}, pts: {}, ok: {}, fact: q.fact || '' };
+    const rv = { type: q.type, picks: {}, pts: {}, ok: {}, fact: q.fact || '', credit: q.credit || undefined };
     const give = (p, pts, r) => {
       const total = Math.round(pts * mult * (r.j ? 2 : 1));
       if (r.j) p.st.jokerGain += total / 2;
@@ -485,7 +486,7 @@ export class GameHost {
     }
     if (S.cur && (S.phase === 'ready' || S.phase === 'question' || S.phase === 'reveal')) {
       const c = S.cur, q = c.q;
-      pub.q = { type: q.type, cat: q.catLabel, text: q.text, emoji: q.emoji || undefined, big: q.big || undefined, quote: q.quote || undefined, tiles: q.tiles || undefined, unit: q.type === 'num' ? q.unit : undefined };
+      pub.q = { type: q.type, cat: q.catLabel, text: q.text, emoji: q.emoji || undefined, big: q.big || undefined, quote: q.quote || undefined, tiles: q.tiles || undefined, clip: q.clip || undefined, pic: q.pic || undefined, at: q.at || undefined, unit: q.type === 'num' ? q.unit : undefined };
       if (S.phase !== 'ready') {
         pub.q.opts = q.type === 'vote' ? c.vopts : q.opts;
         pub.q.dur = c.dur;

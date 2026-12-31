@@ -5,7 +5,11 @@
 // The options are shuffled each time a question is asked.
 import { hash, shuffle } from './util.js';
 import { QUOTES, SONG_EMOJI, ARTISTS, FLAGS, SCRAMBLE, VOWELS, ODD, VERSUS } from './bank2.js';
-import { MIX2, TF2, NUM2, VOTE2, VERSUS2, ODD2, ARTISTS2 } from './bank3.js';
+import { MIX2, VOTE2, VERSUS2, ODD2, ARTISTS2 } from './bank3.js';
+import { GENRES, ARTISTS3 } from './bank4.js';
+import { TUNES } from './tunes.js';
+import { PICTURES, slug } from './pictures.js';
+import { CREDITS } from './credits.js';
 
 const XMAS = [
   ["In the song ‘The Twelve Days of Christmas’, what is given on the fifth day?", "Five gold rings", "Five calling birds", "Five French hens", "Five geese a-laying", "Counting every repeat, the song hands over 364 gifts in total."],
@@ -204,50 +208,6 @@ const MIX = {
   ]],
 };
 
-// [statement, is it true?, fact]
-const TF = [
-  ["A tomato is a fruit.", true, "Botanically it is a berry."],
-  ["Bananas grow on trees.", false, "The banana plant is a giant herb, not a tree."],
-  ["You can see the Great Wall of China from the Moon with the naked eye.", false, "Astronauts say you can’t pick it out even from low orbit."],
-  ["Sharks are mammals.", false, "They are fish."],
-  ["A group of flamingos is called a flamboyance.", true, ""],
-  ["Lightning never strikes the same place twice.", false, "The Empire State Building is hit about 25 times a year."],
-  ["Goldfish only have a three-second memory.", false, "They can remember things for months."],
-  ["Scotland’s national animal is the unicorn.", true, ""],
-  ["The Statue of Liberty was a gift from France.", true, ""],
-  ["Venus is the hottest planet in our solar system.", true, "It is hotter than Mercury, even though Mercury is closer to the Sun."],
-  ["Bats are blind.", false, "All bats can see, and many see rather well."],
-  ["Wombat poo is cube-shaped.", true, ""],
-  ["An ostrich’s eye is bigger than its brain.", true, ""],
-  ["Istanbul is the capital of Turkey.", false, "It is Ankara."],
-  ["Sound travels faster through water than through air.", true, "More than four times faster."],
-  ["Napoleon was unusually short for his time.", false, "He was about average height. British cartoons made him tiny."],
-  ["Some snails can sleep for three years.", true, ""],
-  ["Pineapples grow on trees.", false, "They grow from the middle of a leafy plant close to the ground."],
-  ["The Eiffel Tower can be 15 cm taller in summer.", true, "The iron expands in the heat."],
-  ["Coca-Cola invented Santa’s red suit.", false, "Red-suited Santas were around decades before the 1930s adverts."],
-  ["‘Jingle Bells’ was the first song played in space.", true, "Two Gemini 6 astronauts played it on a harmonica and bells in December 1965."],
-  ["Reindeer are the only deer where the females grow antlers too.", true, ""],
-  ["It is illegal to eat mince pies on Christmas Day in England.", false, "It is a myth. The old Puritan ban didn’t survive the 1660s."],
-  ["Brussels sprouts are named after the capital of Belgium.", true, ""],
-  ["The Beatles have had more UK number one singles than Elvis Presley.", false, "Elvis has 21 to the Beatles’ 18."],
-  ["In football, you can score directly from a throw-in.", false, "If it goes straight in, it’s a goal kick."],
-  ["Humans and giraffes have the same number of bones in their necks.", true, "Seven each. The giraffe’s are just much longer."],
-  ["A day on Venus is longer than its year.", true, "It spins so slowly that it gets round the Sun first."],
-  ["The M25 is the UK’s longest motorway.", false, "The M6 is, at about 230 miles."],
-  ["Penguins live at the North Pole.", false, "Wild penguins live in the southern half of the world."],
-  ["Bubble wrap was originally invented as wallpaper.", true, ""],
-  ["Cleopatra lived closer in time to the Moon landing than to the building of the Great Pyramid.", true, ""],
-  ["Oxford University is older than the Aztec Empire.", true, "Teaching at Oxford began around 1096. The Aztec capital was founded in 1325."],
-  ["The tongue is the strongest muscle in the human body.", false, ""],
-  ["On a clear day you can see Wales from Liverpool.", true, ""],
-  ["A Stradivarius is a type of piano.", false, "It is a violin."],
-  ["The first text message ever sent said ‘Merry Christmas’.", true, "It was sent on 3 December 1992."],
-  ["Mariah Carey’s ‘All I Want for Christmas Is You’ came out in the 1980s.", false, "It was released in 1994."],
-  ["Tinsel was originally made from real silver.", true, ""],
-  ["A baby reindeer is called a fawn.", false, "It is a calf."],
-  ["There are more stars in the universe than grains of sand on all the world’s beaches.", true, ""],
-];
 
 // [emojis, answer, wrong, wrong, wrong, 'film' | 'TV show']
 // Only emoji that older TVs can draw (nothing newer than 2018).
@@ -286,35 +246,6 @@ const EMOJI = [
   ["👑♟️", "The Queen’s Gambit", "The Crown", "Bridgerton", "Victoria", "TV show"],
 ];
 
-// [question, answer, unit shown after the number, fact]
-const NUM = [
-  ["How many bones are there in the adult human body?", 206, "bones", "Babies are born with around 300. Many fuse together as we grow."],
-  ["How many keys are there on a standard piano?", 88, "keys", "52 white and 36 black."],
-  ["How many episodes of ‘Friends’ were made?", 236, "episodes", ""],
-  ["How tall is Mount Everest, in metres?", 8849, "metres", ""],
-  ["By road, how many miles is it from Land’s End to John o’ Groats?", 874, "miles", ""],
-  ["In which year did the Beatles release ‘Sgt. Pepper’s Lonely Hearts Club Band’?", 1967, "", ""],
-  ["Counting every repeat, how many gifts are given in ‘The Twelve Days of Christmas’?", 364, "gifts", "One for every day of the year except Christmas Day."],
-  ["How many spaces are there around a Monopoly board?", 40, "spaces", ""],
-  ["How many elements are there in the periodic table?", 118, "elements", ""],
-  ["How many years did the Hundred Years’ War last?", 116, "years", "From 1337 to 1453."],
-  ["How many dots are there in total on a pair of dice?", 42, "dots", "Each die has 21."],
-  ["Roughly how many miles long is the River Mersey?", 70, "miles", ""],
-  ["In which year did Anfield stadium open?", 1884, "", "Everton played there first. Liverpool FC was formed in 1892."],
-  ["How many floors does the Empire State Building have?", 102, "floors", ""],
-  ["For how many years did Queen Elizabeth II reign?", 70, "years", ""],
-  ["How many weeks in a row did Bryan Adams spend at UK number one in 1991?", 16, "weeks", "Still the record for consecutive weeks at the top."],
-  ["How long is the 1997 film ‘Titanic’, in minutes?", 194, "minutes", "That’s 3 hours and 14 minutes."],
-  ["On average, how many miles away is the Moon?", 238855, "miles", ""],
-  ["In which year was ‘Fairytale of New York’ released?", 1987, "", "It reached number two that Christmas."],
-  ["In which year was the first commercial Christmas card sent?", 1843, "", "Sir Henry Cole had 1,000 printed in London."],
-  ["How tall is the tower that houses Big Ben, in metres?", 96, "metres", ""],
-  ["How many steps are there to the top of the Eiffel Tower?", 1665, "steps", ""],
-  ["In which year was the first Harry Potter book published?", 1997, "", ""],
-  ["How many time zones does Russia span?", 11, "time zones", ""],
-  ["How long is the film ‘Home Alone’, in minutes?", 103, "minutes", ""],
-  ["How many dominoes are there in a standard double-six set?", 28, "dominoes", ""],
-];
 
 // Each one finishes the sentence "Who is most likely to…"
 const VOTE = [
@@ -351,15 +282,18 @@ const an = (what) => (/^(an?|something|the) /.test(what) ? what : 'a ' + what);
 export const POOLS = {
   xmas: XMAS.map((r) => mc('xmas', 'Christmas', r)),
   mix: [...Object.entries(MIX), ...Object.entries(MIX2).map(([cat, rows]) => [cat, [cat === 'words' ? 'Books, Art & Words' : MIX[cat][0], rows]])].flatMap(([cat, [label, rows]]) => rows.map((r) => mc(cat, label, r))),
-  tf: [...TF, ...TF2].map((r) => ({ id: hash(r[0]), type: 'tf', cat: 'tf', catLabel: 'True or False', text: r[0], truth: r[1], fact: r[2] || '' })),
   emoji: EMOJI.map((r) => ({ id: hash(r[0] + r[1]), type: 'mc', cat: 'emoji', catLabel: 'Emoji Cinema', text: `Which ${r[5]} is this?`, emoji: r[0], answer: r[1], wrong: [r[2], r[3], r[4]], fact: '' })),
-  num: [...NUM, ...NUM2].map((r) => ({ id: hash(r[0]), type: 'num', cat: 'num', catLabel: 'Closest Wins', text: r[0], correct: r[1], unit: r[2], fact: r[3] || '' })),
   vote: [...VOTE, ...VOTE2].map((t) => ({ id: hash(t), type: 'vote', cat: 'vote', catLabel: 'Family Vote', text: 'Who is most likely to ' + t, fact: '' })),
   quotes: QUOTES.map((r) => ({ id: hash('quote' + r[0]), type: 'mc', cat: 'quotes', catLabel: 'Movie Quotes', text: 'Which film is this line from?', quote: r[0], answer: r[1], wrong: [r[2], r[3], r[4]], fact: '' })),
   songs: [
     ...SONG_EMOJI.map((r) => ({ id: hash('song' + r[0] + r[1]), type: 'mc', cat: 'songemoji', catLabel: 'Guess the Song', text: 'Which song is this?', emoji: r[0], answer: r[1], wrong: [r[2], r[3], r[4]], fact: '' })),
-    ...[...ARTISTS, ...ARTISTS2].map((r) => ({ id: hash('artist' + r[0]), type: 'mc', cat: 'artist', catLabel: 'Guess the Song', text: `Who had hits with ${r[0]}?`, answer: r[1], wrong: [r[2], r[3], r[4]], fact: '' })),
+    ...[...ARTISTS, ...ARTISTS2, ...ARTISTS3].map((r) => ({ id: hash('artist' + r[0]), type: 'mc', cat: 'artist', catLabel: 'Guess the Song', text: `Who had hits with ${r[0].replace(/\?$/, '')}?`, answer: r[1], wrong: [r[2], r[3], r[4]], fact: '' })),
+    // Played by the TV, so only asked when it has sound. File names are
+    // scrambled so they don't give the answer away.
+    ...TUNES.map((r) => ({ id: hash('tune' + r[0]), type: 'mc', cat: 'tune', catLabel: 'Name That Tune', text: 'Name that tune', clip: hash('music' + r[0]), answer: r[1], wrong: [r[2], r[3], r[4]], fact: r[5] || '', credit: CREDITS[hash('music' + r[0])] })),
+    ...GENRES.map((r) => ({ id: hash('genre' + r[0]), type: 'mc', cat: 'genre', catLabel: 'Name the Style', text: 'What style of music is this?', clip: hash('music' + r[0]), answer: r[1], wrong: [r[2], r[3], r[4]], fact: '' })),
   ],
+  pics: PICTURES.filter((r) => CREDITS[hash('photo' + slug(r[0]))]).map((r) => ({ id: hash('pic' + r[0]), type: 'mc', cat: 'pics', catLabel: 'Zoomed In', text: 'What’s in the picture?', pic: hash('photo' + slug(r[0])), at: r[5] || '50% 50%', answer: r[1], wrong: [r[2], r[3], r[4]], fact: '', credit: CREDITS[hash('photo' + slug(r[0]))] })),
   flags: FLAGS.map((r) => ({ id: hash('flag' + r[1]), type: 'mc', cat: 'flags', catLabel: 'Flag Day', text: 'Whose flag is this?', emoji: r[0], big: true, answer: r[1], wrong: [r[2], r[3], r[4]], fact: '' })),
   words: [
     ...SCRAMBLE.map((r) => ({ id: hash('scramble' + r[0]), type: 'mc', cat: 'scramble', catLabel: 'Scrambled', text: `Unscramble the letters to find ${r[1]}`, scramble: r[0], answer: titleCase(r[0]), wrong: [r[2], r[3], r[4]].map(titleCase), fact: '' })),
@@ -372,7 +306,7 @@ export const POOLS = {
 // What the quizmaster's voice reads out. Questions that share their wording
 // ("Whose flag is this?") share one recording.
 export function speech(q) {
-  let t = q.type === 'tf' ? 'True or false? ' + q.text : q.text;
+  let t = q.text;
   if (q.quote) t += ' ' + q.quote;
   return t.replace(/₂/g, ' two ').replace(/…/g, ',').replace(/[‘’](?=[\s.,?!]|$)|(^|\s)[‘“]/g, '$1').replace(/”/g, '').replace(/\s+/g, ' ').trim();
 }
@@ -382,15 +316,14 @@ export const roundSpeech = (r) => `${r.title}. ${r.blurb}`;
 export const ROUNDS = {
   gk: { pool: 'mix', type: 'mc', title: 'General Knowledge', icon: '🧠', blurb: 'A bit of everything, from snooker to the solar system. Faster answers score more.' },
   quotes: { pool: 'quotes', type: 'mc', title: 'Movie Quotes', icon: '🎬', blurb: 'Famous lines from famous films. Name the film.' },
-  songs: { pool: 'songs', type: 'mc', title: 'Guess the Song', icon: '🎵', blurb: 'Song titles in emoji, and big hits to pin on the right artist.' },
-  tf: { pool: 'tf', type: 'tf', title: 'True or False', icon: '⚡', blurb: 'Quick-fire. Trust your gut and tap fast.' },
+  songs: { pool: 'songs', type: 'mc', title: 'The Music Round', icon: '🎵', blurb: 'Every style from opera to grime. Name the tune, the style, the song or the artist.' },
+  pics: { pool: 'pics', type: 'mc', title: 'Zoomed In', icon: '🔍', blurb: 'The picture starts very close up, then slowly pulls back. The sooner you get it, the more you score.' },
   vote: { pool: 'vote', type: 'vote', title: 'Family Vote', icon: '🗳️', blurb: 'No right answers. Vote the same way as most people to score.' },
   emoji: { pool: 'emoji', type: 'mc', title: 'Emoji Cinema', icon: '🍿', blurb: 'Name the film or TV show from the emojis.' },
   flags: { pool: 'flags', type: 'mc', title: 'Flag Day', icon: '🏁', blurb: 'One flag on the telly. Whose is it?' },
   words: { pool: 'words', type: 'mc', title: 'Word Up', icon: '🔤', blurb: 'Scrambled letters and missing vowels.' },
   odd: { pool: 'odd', type: 'mc', title: 'Odd One Out', icon: '🕵️', blurb: 'Three belong together. Spot the one that doesn’t.' },
   versus: { pool: 'versus', type: 'mc', title: 'Head to Head', icon: '🥊', blurb: 'Two choices. Only one can win.' },
-  num: { pool: 'num', type: 'num', title: 'Closest Wins', icon: '🎯', blurb: 'Type in a number. The nearest guess takes the most points.' },
   xmas: { pool: 'xmas', type: 'mc', title: 'Christmas Cracker', icon: '🎄', blurb: 'A festive round, because it’s that time of year.' },
   finale: { pool: 'mix', type: 'mc', title: 'Double Points Finale', icon: '🏆', blurb: 'Everything counts double. It’s still anyone’s game.', double: true },
 };
@@ -399,11 +332,11 @@ export const ROUNDS = {
 // time, so two games in a row don't feel the same.
 const SPECIALS = ['emoji', 'flags', 'words', 'odd', 'versus'];
 export const LENGTHS = {
-  short: { label: 'Quick', mins: 12, n: { gk: 3, quotes: 3, songs: 3, tf: 3, vote: 1, num: 2, finale: 3 }, specials: 1, each: 3 },
-  std: { label: 'Classic', mins: 20, n: { gk: 4, quotes: 4, songs: 4, tf: 4, vote: 2, num: 3, finale: 4 }, specials: 2, each: 3 },
-  long: { label: 'Marathon', mins: 32, n: { gk: 5, quotes: 5, songs: 5, tf: 5, vote: 2, num: 4, finale: 5 }, specials: 4, each: 4 },
+  short: { label: 'Quick', mins: 12, n: { gk: 4, quotes: 3, songs: 4, pics: 3, vote: 1, finale: 3 }, specials: 1, each: 3 },
+  std: { label: 'Classic', mins: 20, n: { gk: 5, quotes: 4, songs: 6, pics: 4, vote: 2, finale: 4 }, specials: 2, each: 3 },
+  long: { label: 'Marathon', mins: 32, n: { gk: 6, quotes: 5, songs: 8, pics: 6, vote: 2, finale: 5 }, specials: 4, each: 4 },
 };
-const ORDER = ['gk', 'quotes', 0, 'songs', 'tf', 'vote', 1, 2, 'num', 3, 'finale'];
+const ORDER = ['gk', 'quotes', 0, 'songs', 1, 'pics', 'vote', 2, 3, 'finale'];
 
 export const planSize = (len) => {
   const spec = LENGTHS[len] || LENGTHS.std;
@@ -463,19 +396,21 @@ function devowelled(phrase) {
 // Turn a bank entry into a question ready to ask: shuffled options and the
 // index of the right one.
 function ready(q, rand) {
-  if (q.type === 'tf') return { id: q.id, type: 'tf', catLabel: q.catLabel, text: q.text, opts: ['True', 'False'], correct: q.truth ? 0 : 1, fact: q.fact };
-  if (q.type === 'num') return { id: q.id, type: 'num', catLabel: q.catLabel, text: q.text, correct: q.correct, unit: q.unit, fact: q.fact };
   if (q.type === 'vote') return { id: q.id, type: 'vote', catLabel: q.catLabel, text: q.text, fact: '' };
   const opts = shuffle([q.answer, ...q.wrong], rand);
   const out = { id: q.id, type: 'mc', catLabel: q.catLabel, text: q.text, opts, correct: opts.indexOf(q.answer), fact: q.fact };
   if (q.emoji) out.emoji = q.emoji;
   if (q.big) out.big = true;
+  if (q.clip) out.clip = q.clip;
+  if (q.pic) { out.pic = q.pic; out.at = q.at; }
+  if (q.credit) out.credit = q.credit;
   if (q.quote) out.quote = q.quote;
   if (q.scramble) out.tiles = scrambled(q.scramble, rand);
   if (q.vowels) out.tiles = devowelled(q.vowels);
   return out;
 }
 
+// opts.audio: the TV has sound, so music can be played.
 // opts.month: 1 to 12. December brings out the Christmas round.
 // opts.session: when the current run of games began (see draw).
 export function buildGame(len, used, rand = Math.random, opts = {}) {
@@ -487,7 +422,7 @@ export function buildGame(len, used, rand = Math.random, opts = {}) {
   const rounds = keys.map((key) => {
     const def = ROUNDS[key];
     const n = spec.n[key] || spec.each;
-    const picked = draw(POOLS[def.pool], n, used, taken, rand, ['mix', 'songs', 'words'].includes(def.pool), session);
+    const picked = draw(POOLS[def.pool].filter((q) => !q.clip || opts.audio), n, used, taken, rand, ['mix', 'songs', 'words'].includes(def.pool), session);
     return { key, type: def.type, title: def.title, icon: def.icon, blurb: def.blurb, say: clipId(roundSpeech(def)), double: !!def.double, qs: picked.map((q) => ({ ...ready(q, rand), say: clipId(speech(q)) })) };
   }).filter((r) => r.qs.length);
   return { rounds, total: rounds.reduce((n, r) => n + r.qs.length, 0) };

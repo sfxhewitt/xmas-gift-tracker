@@ -11,7 +11,7 @@ import { GameHost } from './host.js';
 import { mountTV } from './tv.js';
 import { mountPhone } from './phone.js';
 import { startSnow } from './fx.js';
-import { unlockAudio, audioReady, music, loadVoice, voiceMs, preloadVoice } from './audio.js';
+import { unlockAudio, audioReady, music, isMuted, loadVoice, voiceMs, preloadVoice, preloadClip } from './audio.js';
 import { CAST } from './avatars.js';
 import { $, store, uid, cleanName, esc } from './util.js';
 
@@ -74,6 +74,8 @@ function startTV() {
     if (!r) return null;
     const next = r.qs[S.qi + 1] || (S.plan[S.ri + 1] && S.plan[S.ri + 1]);
     if (next) preloadVoice(next.say);
+    if (next && next.clip) preloadClip(next.clip);
+    if (next && next.pic) new Image().src = `pictures/${next.pic}.jpg`;
     return S.phase === 'round' ? r.say : S.phase === 'ready' && S.cur ? S.cur.q.say : null;
   };
   loadVoice();
@@ -82,6 +84,7 @@ function startTV() {
     onState: (pub) => { tv.update(pub, voiceNow()); if (link) link.send(pub); },
     onSave: save,
     voiceMs,
+    audio: () => audioReady() && !isMuted(),
   });
   if (!fresh && roster.length) host.setRoster(roster);
   if (reset) host.reset();
@@ -93,7 +96,7 @@ function startTV() {
 
   // The TV app allows sound straight away. Browsers wait for a button press.
   unlockAudio();
-  setTimeout(() => { if (audioReady()) { music(host.S.phase === 'lobby' ? 'carol' : null); host.dirty = true; } }, 400);
+  setTimeout(() => { if (audioReady()) { music(host.S.phase === 'lobby' ? 'lobby' : null); host.dirty = true; } }, 400);
 
   // Keep the TV awake, and switch the sound on at the first press of anything.
   wakeLock();
@@ -102,7 +105,7 @@ function startTV() {
     unlockAudio();
     try { noSleep.enable().catch(() => {}); } catch {}
     try { if (isTV && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); } catch {}
-    setTimeout(() => { if (audioReady()) { music(host.S.phase === 'lobby' ? 'carol' : null); host.dirty = true; } }, 150);
+    setTimeout(() => { if (audioReady()) { music(host.S.phase === 'lobby' ? 'lobby' : null); host.dirty = true; } }, 150);
   };
   addEventListener('pointerdown', firstPress);
   addEventListener('keydown', (e) => {

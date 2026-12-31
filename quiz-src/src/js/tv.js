@@ -5,7 +5,7 @@ import qrcode from '../vendor/qrcode.js';
 import { esc, $, $$, fmt, ordinal, playerKey, COLOURS } from './util.js';
 import { avatarSvg } from './avatars.js';
 import { emojiHtml } from './emoji.js';
-import { sfx, music, audioReady, playVoice, stopVoice } from './audio.js';
+import { sfx, music, audioReady, playVoice, stopVoice, playClip, stopClip } from './audio.js';
 import { confetti, countUp } from './fx.js';
 import { LENGTHS, planSize } from './questions.js';
 
@@ -65,6 +65,7 @@ export function mountTV(root, { joinUrl, displayUrl, room }) {
       stripSig = seatSig = '';
       clearLater();
       stopVoice();
+      stopClip();
       build(s);
     }
     patch(s);
@@ -115,7 +116,7 @@ export function mountTV(root, { joinUrl, displayUrl, room }) {
 
   // ---- lobby -----------------------------------------------------------
   function buildLobby() {
-    music('carol');
+    music('lobby');
     stage.innerHTML = `<section class="scene lobby">
       <header class="logo"><div class="logo-word">${'QUIZMAS'.split('').map((ch, i) => `<span style="--i:${i}">${ch}</span>`).join('')}</div><div class="logo-tag">The big family quiz</div><span class="grow"></span><span id="soundHint"></span></header>
       <div class="lobby-main">
@@ -159,7 +160,7 @@ export function mountTV(root, { joinUrl, displayUrl, room }) {
   // ---- round intro -----------------------------------------------------
   function buildRound(s) {
     const r = s.round;
-    music('carol');
+    music('lobby');
     sfx.round();
     later(() => playVoice(say), 900);
     stage.innerHTML = `<section class="scene round ${r.dbl ? 'dbl' : ''}">
@@ -175,7 +176,7 @@ export function mountTV(root, { joinUrl, displayUrl, room }) {
   // ---- question --------------------------------------------------------
   function buildQuestion(s) {
     const q = s.q, r = s.round;
-    stage.innerHTML = `<section class="scene q t-${q.type} ${r.dbl ? 'dbl' : ''}">
+    stage.innerHTML = `<section class="scene q t-${q.type} ${q.pic ? 'haspic' : ''} ${r.dbl ? 'dbl' : ''}">
       <header class="qtop">
         <span class="chip">${emojiHtml(r.icon)} ${esc(r.title)}</span>
         ${q.cat && q.cat !== r.title && ['gk', 'finale'].includes(r.key) ? `<span class="chip soft">${esc(q.cat)}</span>` : ''}
@@ -185,6 +186,8 @@ export function mountTV(root, { joinUrl, displayUrl, room }) {
         <div class="timer" id="timer"><svg viewBox="0 0 44 44"><circle class="trk" cx="22" cy="22" r="19"/><circle class="arc" id="tarc" cx="22" cy="22" r="19" pathLength="100"/></svg><b id="tnum"></b></div>
       </header>
       <div class="qmain">
+        ${q.pic ? `<div class="picbox"><img src="pictures/${esc(q.pic)}.jpg" alt="" style="transform-origin:${esc(q.at)}"></div>` : ''}
+        ${q.clip ? `<div class="listen"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>` : ''}
         ${q.emoji ? `<div class="qemoji ${q.big ? 'big' : ''}">${emojiHtml(q.emoji)}</div>` : ''}
         ${q.quote ? `<div class="qquote ${q.quote.length > 45 ? 'long' : ''}">“${esc(q.quote)}”</div>` : ''}${q.tiles ? `<div class="tiles ${q.tiles.length > 11 ? 'many' : ''}">${q.tiles.split('').map((ch) => (ch === ' ' ? '<i></i>' : `<span>${esc(ch)}</span>`)).join('')}</div>` : ''}
         <h1 class="qtext ${sizeClass(q.text.length, [50, 85, 125, 999])}">${esc(q.text)}</h1>
@@ -210,7 +213,7 @@ export function mountTV(root, { joinUrl, displayUrl, room }) {
   }
 
   function showReady(s) {
-    music('think');
+    music(s.q.clip ? null : 'think');
     playVoice(say);
     $('#qopts', root).innerHTML = `<div class="getready"><span>Get ready…</span><div class="sweep"><i style="animation-duration:${Math.max(500, s.pe - Date.now())}ms"></i></div></div>`;
   }
@@ -221,7 +224,11 @@ export function mountTV(root, { joinUrl, displayUrl, room }) {
     $('.scene.q', root).classList.add('asking');
     $('#qopts', root).innerHTML = `<div class="asknow">${emojiHtml('📱')}<div><p>${what}</p><span id="lockedIn"></span></div></div>`;
     sfx.open();
-    music('think');
+    if (s.q.clip) { music(null); playClip(s.q.clip); $('.listen', root).classList.add('on'); } else music('think');
+    // The picture pulls back over most of the time allowed. A TV that joins
+    // part-way through picks it up from where it should be.
+    const img = $('.picbox img', root);
+    if (img) { img.style.animation = `pullback ${s.q.dur * 0.88}ms linear both`; img.style.animationDelay = `${Math.min(0, s.ps - Date.now())}ms`; }
   }
 
   function showOptions(s) {
@@ -240,6 +247,8 @@ export function mountTV(root, { joinUrl, displayUrl, room }) {
     const q = s.q, rv = s.rv, box = $('#qopts', root);
     music(null);
     stopVoice();
+    const pic = $('.picbox img', root);
+    if (pic) pic.style.animation = 'none';
     const anyRight = Object.values(rv.ok).some(Boolean);
     if (rv.type === 'mc' || rv.type === 'tf') {
       $$('.opt', box).forEach((el) => {
@@ -285,6 +294,7 @@ export function mountTV(root, { joinUrl, displayUrl, room }) {
       const bits = [];
       if ((rv.type === 'mc' || rv.type === 'tf') && !anyRight) bits.push('Nobody got that one.');
       if (rv.fact) bits.push(esc(rv.fact));
+      if (rv.credit) bits.push(`<small>${esc(rv.credit)}</small>`);
       if (fast && s.players.length > 1) bits.push(`Fastest finger: <b>${esc(fast.n)}</b>`);
       line = bits.join(' <span class="sep">·</span> ');
     }
@@ -316,7 +326,7 @@ export function mountTV(root, { joinUrl, displayUrl, room }) {
 
   // ---- scoreboard ------------------------------------------------------
   function buildScores(s) {
-    music('carol');
+    music('lobby');
     sfx.drumroll(1.2);
     const rows = s.board.map((r, i) => ({ ...r, i, p: byKey(r.k) })).filter((r) => r.p);
     const n = rows.length;
@@ -368,7 +378,8 @@ export function mountTV(root, { joinUrl, displayUrl, room }) {
       confetti(220);
     }, 4700);
     later(() => confetti(160), 6200);
-    later(() => { sec.classList.add('showrest'); music('carol'); }, 7200);
+    later(() => music('winner'), 5900);
+    later(() => sec.classList.add('showrest'), 7200);
   }
 
   // ---- the clock -------------------------------------------------------

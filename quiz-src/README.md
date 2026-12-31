@@ -9,11 +9,13 @@ Open that address on the TV (a Fire TV's Silk browser is fine). It shows a QR co
 ## What's in a game
 
 - **The TV shows only the question.** The choices are on the phones, and appear on the TV with the right answer once everyone is in.
-- **Rounds:** General Knowledge, Movie Quotes, Guess the Song, True or False, Family Vote, Closest Wins and a Double Points Finale, plus a random pick of Emoji Cinema, Flag Day, Word Up, Odd One Out and Head to Head. A Christmas round can turn up in December only.
+- **Rounds:** General Knowledge, Movie Quotes, The Music Round, Zoomed In, Family Vote and a Double Points Finale, plus a random pick of Emoji Cinema, Flag Day, Word Up, Odd One Out and Head to Head. A Christmas round can turn up in December only.
 - **Over 1,300 questions** in the style of British teatime quizzes: one clear answer, no trick wording, no politics. Nothing is asked twice in one session (games less than five hours apart, even past midnight). After that the ones asked longest ago come back first.
+- **The Music Round** plays real recordings to name, plus short pieces in 36 styles from opera to grime, and mixes in song and artist questions. Clips are played only when the TV has sound.
+- **Zoomed In** starts very close up on a photo and slowly pulls back.
 - **A voice reads each question out** when recordings are in `quiz/voice` (`clips.json` plus one mp3 each, see `voice.mjs`). Answers open when it finishes. The recordings are made ahead of time, so no API key is ever in this public site.
-- **Three lengths:** Quick (17 questions, about 10 minutes), Classic (28, about 18) and Marathon (41, about 28).
-- **Scoring:** 500 for a right answer plus up to 500 for speed. Three right in a row adds 100, five adds 200. Closest Wins pays by how near you were. Family Vote pays everyone who voted with the majority.
+- **Three lengths:** Quick (21 questions), Classic (31) and Marathon (44 or more).
+- **Scoring:** 500 for a right answer plus up to 500 for speed. Three right in a row adds 100, five adds 200. Family Vote pays everyone who voted with the majority.
 - **One Joker each** per game: play it before answering to double that question.
 - **Twelve characters** to play as, reactions that float up the TV, a scoreboard after every round, and a podium with awards at the end.
 - Up to 12 players. Latecomers can scan in mid-game. If a phone reloads it comes straight back as the same player.
@@ -48,7 +50,10 @@ The TV saves the game as it goes, so if its page reloads it picks up where it wa
 - `src/js/tv.js`, `src/js/phone.js`: the two screens
 - `src/js/avatars.js`: the characters, drawn as SVG
 - `src/js/net.js`, `src/js/mqtt-lite.js`: the relay link
-- `src/js/audio.js`: sounds and the lobby tune, all synthesised
+- `src/js/audio.js`: sound effects, background music, the voice and the music clips
+- `src/js/pictures.js`, `src/js/tunes.js`, `src/js/bank4.js`: the picture and music rounds
+- `media.py`: turns downloaded photos and recordings into `../quiz/pictures` and `../quiz/music`, with their credits
+- `voice.mjs plan` and `voice-tools/`: list what the voice still has to say, then cut the recordings up and check every clip
 - `src/css/app.css`: one stylesheet for both screens
 
 ## Build and test
@@ -79,6 +84,7 @@ node tests/layout.cjs 12                # photographs every TV screen with 12 pl
 - Font: [Fredoka](https://fonts.google.com/specimen/Fredoka), SIL Open Font License
 - QR codes: qrcode-generator by Kazuhiko Arase, MIT
 - Keep-awake: NoSleep.js by Rich Tibbett, MIT
-- The lobby tune is "Jingle Bells" (James Lord Pierpont, 1857), played by the browser
+- Photos and recordings: openly licensed or public domain, mostly from Wikimedia Commons. Each one is listed in [`quiz/credits.html`](https://sfxhewitt.github.io/xmas-gift-tracker/quiz/credits.html) (which gives answers away) and credited on the TV with its answer.
+- Voice, style clips and background music: made with ElevenLabs
 
 With a family list set, the first name on it is always the Quizmaster. Adding `reset=1` to the TV's address drops a game in progress and returns to the lobby with everyone still in.

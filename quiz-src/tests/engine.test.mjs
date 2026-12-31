@@ -1,5 +1,6 @@
 // Plays whole games through the engine with a fake clock and checks the
 // rules hold. Run: node engine.test.mjs
+import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { GameHost } from '../src/js/host.js';
 import { POOLS, LENGTHS, planSize, buildGame } from '../src/js/questions.js';
@@ -19,20 +20,25 @@ for (const [name, pool] of Object.entries(POOLS)) {
       assert.equal(new Set(all.map((s) => s.toLowerCase())).size, want, `options differ: ${q.text}`);
       for (const o of all) assert.ok(o && o.length <= 40, `option length ok: ${q.text} / ${o}`);
     }
-    if (q.type === 'num') assert.ok(Number.isFinite(q.correct));
+    if (q.pic || q.clip) {
+      const file = q.pic ? `pictures/${q.pic}.jpg` : `music/${q.clip}.mp3`;
+      assert.ok(existsSync(new URL('../../quiz/' + file, import.meta.url)), `has its file: ${q.answer} ${file}`);
+    }
   }
 }
 console.log('bank:', Object.fromEntries(Object.entries(POOLS).map(([k, v]) => [k, v.length])), 'total', ids.size);
 for (const len of Object.keys(LENGTHS)) {
   const used = new Map();
   for (let g = 0; g < 6; g++) {
-    const { rounds, total } = buildGame(len, used, Math.random, { month: g < 3 ? 12 : 6, session: 0 });
+    const { rounds, total } = buildGame(len, used, Math.random, { month: g < 3 ? 12 : 6, session: 0, audio: g % 2 === 0 });
     if (g >= 3) assert.ok(!rounds.some((r) => r.key === 'xmas'), 'no Christmas round in June');
     for (const r of rounds) for (const q of r.qs) {
       if (q.type === 'mc') { assert.equal(new Set(q.opts).size, q.opts.length); assert.ok(q.correct >= 0 && q.opts.length >= 2); }
       assert.ok(!used.has(q.id), 'no repeat between games');
     }
     assert.equal(total, planSize(len));
+    assert.ok(!rounds.some((r) => r.key === 'tf' || r.key === 'num'), 'no True or False or Closest Wins');
+    assert.equal(rounds.some((r) => r.qs.some((q) => q.clip)), g % 2 === 0, 'music is played only when the TV has sound');
     const seen = new Set();
     for (const r of rounds) for (const q of r.qs) { assert.ok(!seen.has(q.id), 'no repeat inside a game'); seen.add(q.id); used.set(q.id, g + 1); }
   }
