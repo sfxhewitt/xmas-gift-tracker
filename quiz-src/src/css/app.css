@@ -112,8 +112,17 @@ img.emo { height: 1em; width: 1em; vertical-align: -.14em; display: inline-block
 .tv .opt .shape { width: calc(var(--u) * 3.2); height: calc(var(--u) * 3.2); flex: none; }
 .tv .otext { flex: 1; line-height: 1.1; font-size: calc(var(--u) * 3.1); } .tv .opts.s1 .otext { font-size: calc(var(--u) * 2.6); } .tv .opts.s2 .otext { font-size: calc(var(--u) * 2.15); }
 .tv .pickers { display: flex; flex: none; padding-left: calc(var(--u) * .8); } .tv .pickers .av { margin-left: calc(var(--u) * -.8); border-color: #fff; animation: pop .4s both; }
-.tv .opt.dim { opacity: .3; filter: saturate(.6); transform: scale(.975); }
-.tv .opt.right { transform: scale(1.02); outline: calc(var(--u) * .45) solid #fff; animation: glow 1.4s 2; z-index: 2; }
+.tv .opt.dim { background: #33475a; color: #a9bccb; opacity: .55; transform: scale(.965); }
+.tv .opt.dim .pickers { opacity: 1; }
+.tv .opt.right { background: #12a150; color: #fff; transform: scale(1.03); outline: calc(var(--u) * .7) solid #7dffb0; animation: rightflash .42s 6; z-index: 2; }
+.tv .opt.right .otext { font-weight: 700; } .tv .opt.right::after { content: '✓'; position: absolute; top: calc(var(--u) * -1.5); right: calc(var(--u) * -1); width: calc(var(--u) * 4); height: calc(var(--u) * 4); border-radius: 50%; background: #7dffb0; color: #053b1c; font-size: calc(var(--u) * 2.8); font-weight: 700; display: grid; place-items: center; }
+@keyframes rightflash { 0%, 100% { background: #12a150; } 50% { background: #2be07c; } }
+.tv .ansbar { display: none; flex: none; align-self: center; align-items: center; gap: calc(var(--u) * 1); margin: 0 auto calc(var(--u) * 1.6); padding: calc(var(--u) * .6) calc(var(--u) * 2.4) calc(var(--u) * .6) calc(var(--u) * 1.1); border-radius: 99px; background: #12a150; color: #fff; font-size: calc(var(--u) * 3); max-width: calc(var(--u) * 88); box-shadow: 0 0 calc(var(--u) * 4) rgba(80, 255, 150, .45); animation: pop .45s both; }
+.tv .ansbar.show { display: flex; } .tv .ansbar i { font-style: normal; font-size: calc(var(--u) * 1.9); opacity: .9; white-space: nowrap; } .tv .ansbar b { font-weight: 700; line-height: 1.1; } .tv .ans-tick { width: calc(var(--u) * 3.2); height: calc(var(--u) * 3.2); flex: none; }
+.tv .scene.q.told .qtext { font-size: calc(var(--u) * 3.1); } .tv .scene.q.told .qtext.s2, .tv .scene.q.told .qtext.s3 { font-size: calc(var(--u) * 2.6); }
+.tv .scene.q.told .qmain div + .qtext { font-size: calc(var(--u) * 2.1); } .tv .scene.q.told .qemoji { font-size: calc(var(--u) * 7.4); margin-bottom: 0; } .tv .scene.q.told .qemoji.big { font-size: calc(var(--u) * 9.5); } .tv .scene.q.told .qemoji + .qtext { display: none; }
+.tv .scene.q.told .qquote, .tv .scene.q.told .qquote.long { font-size: calc(var(--u) * 3.1); margin-bottom: calc(var(--u) * .3); } .tv .scene.q.told .tiles { --t: calc(var(--u) * 4); margin-bottom: calc(var(--u) * .7); }
+.tv .t-num .ansbar.show { display: none; } .tv .t-num .numans { background: #12a150; border-color: #7dffb0; animation: rightflash .42s 4; } .tv .t-num .numans span, .tv .t-num .numans b { color: #fff; }
 .tv .opts.n2 .opt { min-height: calc(var(--u) * 13); justify-content: center; align-content: center; flex-wrap: wrap; row-gap: calc(var(--u) * .6); } .tv .opts.n2 .otext { flex: none; font-size: calc(var(--u) * 4.6); } .tv .opts.n2 .shape { width: calc(var(--u) * 4.4); height: calc(var(--u) * 4.4); } .tv .opts.n2 .pickers { flex: 0 0 100%; justify-content: center; min-height: calc(var(--u) * 3.2); padding-left: calc(var(--u) * .8); }
 .tv .numwait { text-align: center; font-size: calc(var(--u) * 2.5); color: var(--muted); } .tv .numwait b { color: var(--gold); } .tv .numq { font-size: calc(var(--u) * 7); animation: throb 1.6s infinite; } .tv .numwait p { margin: calc(var(--u) * .5) 0 0; }
 .tv .numrev { display: flex; gap: calc(var(--u) * 3); align-items: center; width: 100%; }
@@ -154,7 +163,7 @@ img.emo { height: 1em; width: 1em; vertical-align: -.14em; display: inline-block
 .tv .asking .qtext { max-width: calc(var(--u) * 90); }
 .tv .asking .qtext.s0 { font-size: calc(var(--u) * 6.6); } .tv .asking .qtext.s1 { font-size: calc(var(--u) * 5.6); } .tv .asking .qtext.s2 { font-size: calc(var(--u) * 4.7); } .tv .asking .qtext.s3 { font-size: calc(var(--u) * 3.9); }
 .tv .asking .qemoji { font-size: calc(var(--u) * 12); } .tv .asking .qemoji.big { font-size: calc(var(--u) * 19); }
-.tv .qemoji.big { font-size: calc(var(--u) * 11); } .tv .asking .qemoji.tune .emo { animation: throb 1s infinite; }
+.tv .qemoji.big { font-size: calc(var(--u) * 11); }
 .tv .qmain div + .qtext, .tv .asking .qmain div + .qtext { font-size: calc(var(--u) * 3); color: var(--muted); }
 .tv .qquote { font-size: calc(var(--u) * 5); font-weight: 600; line-height: 1.15; margin-bottom: calc(var(--u) * 1.4); max-width: calc(var(--u) * 86); color: var(--gold); } .tv .qquote.long { font-size: calc(var(--u) * 4); }
 .tv .scene.q:not(.asking) .qquote { font-size: calc(var(--u) * 3.6); margin-bottom: calc(var(--u) * .7); } .tv .scene.q:not(.asking) .qmain div + .qtext { font-size: calc(var(--u) * 2.4); }
@@ -257,3 +266,27 @@ img.emo { height: 1em; width: 1em; vertical-align: -.14em; display: inline-block
 .chooser form { display: flex; flex-direction: column; gap: 12px; width: 100%; margin: 10px 0; } .chooser input { font: inherit; font-size: 44px; font-weight: 700; letter-spacing: .3em; text-align: center; text-transform: uppercase; width: 100%; padding: 12px; border-radius: 18px; border: 3px solid var(--gold); background: #fff; color: var(--ink); }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .tv .sweep i { width: 100%; } }
+
+/* Picture round: zoomed right in, then slowly out. The steps are even in how
+   big the picture looks, so the zoom never seems to stall or rush. */
+@keyframes pullback { 0% { transform: scale(7); } 12.5% { transform: scale(5.49); } 25% { transform: scale(4.3); } 37.5% { transform: scale(3.37); } 50% { transform: scale(2.65); } 62.5% { transform: scale(2.07); } 75% { transform: scale(1.63); } 87.5% { transform: scale(1.28); } 100% { transform: scale(1); } }
+.tv .picbox { width: calc(var(--u) * 58); height: calc(var(--u) * 33); flex: none; display: grid; place-items: center; overflow: hidden; border-radius: calc(var(--u) * 1.6); background: #071722; box-shadow: 0 calc(var(--u) * .6) calc(var(--u) * 2.4) rgba(0, 0, 0, .45); }
+.tv .picbox img { display: block; max-width: calc(var(--u) * 58); max-height: calc(var(--u) * 33); transform: scale(7); will-change: transform; }
+.tv .haspic:not(.told) .picbox { height: calc(var(--u) * 29); } .tv .haspic:not(.told) .picbox img { max-height: calc(var(--u) * 29); } .tv .haspic:not(.told) .fact { display: none; } .tv .haspic .qtext { margin: calc(var(--u) * .7) 0 !important; } .tv .haspic.asking .qopts { min-height: calc(var(--u) * 5.5); } .tv .haspic.asking .asknow .emo { font-size: calc(var(--u) * 3.6); }
+.tv .haspic:not(.asking):not(.told) .qopts { min-height: calc(var(--u) * 5.5); }
+.tv .haspic.told { display: grid; grid-template-columns: calc(var(--u) * 49) 1fr; grid-template-rows: auto auto 1fr auto auto; column-gap: calc(var(--u) * 2.4); }
+.tv .haspic.told .qtop, .tv .haspic.told .fact, .tv .haspic.told .strip { grid-column: 1 / 3; }
+.tv .haspic.told .qmain { grid-column: 1; grid-row: 2 / 4; padding: 0; } .tv .haspic.told .qmain .qtext { display: none; }
+.tv .haspic.told .ansbar { grid-column: 2; grid-row: 2; font-size: calc(var(--u) * 2.5); margin: calc(var(--u) * 1.4) 0 calc(var(--u) * 1); max-width: 100%; border-radius: calc(var(--u) * 2); } .tv .haspic.told .ansbar i { display: none; }
+.tv .haspic.told .qopts { grid-column: 2; grid-row: 3; } .tv .haspic.told .opts { grid-template-columns: 1fr; gap: calc(var(--u) * .9); padding-right: calc(var(--u) * 1); }
+.tv .haspic.told .opt { min-height: calc(var(--u) * 5.4); padding-top: calc(var(--u) * .5); padding-bottom: calc(var(--u) * .5); } .tv .haspic.told .otext { font-size: calc(var(--u) * 2.2); } .tv .haspic.told .opt .shape { width: calc(var(--u) * 2.4); height: calc(var(--u) * 2.4); }
+.tv .haspic.told .picbox { width: 100%; height: calc(var(--u) * 32); } .tv .haspic.told .picbox img { max-width: calc(var(--u) * 49); max-height: calc(var(--u) * 32); transform: none; }
+.tv .fact small { font-size: .72em; opacity: .75; }
+
+/* Music round: bars that dance while the clip plays. */
+.tv .listen { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 1.1); height: calc(var(--u) * 14); margin-bottom: calc(var(--u) * 1.4); }
+.tv .listen i { width: calc(var(--u) * 1.7); height: 100%; border-radius: 99px; background: linear-gradient(#ffd166, #ff5d73); transform: scaleY(.12); }
+.tv .listen.on i { animation: eq .9s ease-in-out infinite alternate; } .tv .listen.on i:nth-child(2) { animation-duration: .62s; } .tv .listen.on i:nth-child(3) { animation-duration: .78s; } .tv .listen.on i:nth-child(4) { animation-duration: .5s; } .tv .listen.on i:nth-child(5) { animation-duration: .7s; } .tv .listen.on i:nth-child(6) { animation-duration: .57s; } .tv .listen.on i:nth-child(7) { animation-duration: .84s; }
+@keyframes eq { from { transform: scaleY(.14); } to { transform: scaleY(1); } }
+.tv .listen + .qtext { color: #fff !important; } .tv .asking .listen + .qtext { font-size: calc(var(--u) * 5) !important; }
+.tv .told .listen { height: calc(var(--u) * 5); margin-bottom: calc(var(--u) * .5); }

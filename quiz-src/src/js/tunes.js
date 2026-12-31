@@ -1,78 +1,78 @@
-// Tunes for the Name That Tune questions. The TV plays these itself, so
-// there are no sound files. Every melody here is long out of copyright:
-// classical pieces, folk songs and carols.
-//
-// A tune is written as notes separated by spaces: "e4" is the note E in
-// octave 4 for one beat, "g4:2" lasts two beats, "f#4" and "bb3" are sharps
-// and flats, "r:1" is a rest. Bar lines (|) are only there to help reading.
-const SEMIS = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
-
-export function parseTune(text) {
-  return text.split(/\s+/).filter((tok) => tok && tok !== '|').map((tok) => {
-    const [name, len] = tok.split(':');
-    const beats = len === undefined ? 1 : Number(len);
-    if (!(beats > 0)) throw new Error('bad length in "' + tok + '"');
-    if (name === 'r') return [null, beats];
-    const m = /^([a-g])([#b]?)(\d)$/.exec(name);
-    if (!m) throw new Error('bad note "' + tok + '"');
-    return [12 * (Number(m[3]) + 1) + SEMIS[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0), beats];
-  });
-}
-
-// [id, title, group, beats per minute, notes, fact]
-const RAW = [
-  ['ode', 'Ode to Joy', 'classical', 132, 'e4 e4 f4 g4 | g4 f4 e4 d4 | c4 c4 d4 e4 | e4:1.5 d4:.5 d4:2', 'From Beethoven’s Ninth Symphony.'],
-  ['fifth', 'Beethoven’s Fifth Symphony', 'classical', 108, 'r:.5 g4:.5 g4:.5 g4:.5 eb4:2.5 | r:.5 f4:.5 f4:.5 f4:.5 d4:3 | r:.5 g4:.5 g4:.5 g4:.5 eb4:.5 ab4:.5 ab4:.5 ab4:.5 g4:.5 eb5:.5 eb5:.5 eb5:.5 c5:2', 'Four notes, and perhaps the most famous opening in all of music.'],
-  ['elise', 'Für Elise', 'classical', 144, 'e5:.5 d#5:.5 | e5:.5 d#5:.5 e5:.5 b4:.5 d5:.5 c5:.5 | a4:1 r:.5 c4:.5 e4:.5 a4:.5 | b4:1 r:.5 e4:.5 g#4:.5 b4:.5 | c5:1 r:.5 e4:.5 e5:.5 d#5:.5 | e5:.5 d#5:.5 e5:.5 b4:.5 d5:.5 c5:.5 | a4:1 r:.5 c4:.5 e4:.5 a4:.5 | b4:1 r:.5 e4:.5 c5:.5 b4:.5 | a4:2', 'Beethoven again. Nobody is quite sure who Elise was.'],
-  ['bride', 'Here Comes the Bride', 'classical', 100, 'c4:1 f4:1.5 f4:.5 f4:2 | c4:1 g4:1.5 e4:.5 f4:2 | c4:1 f4:1.5 bb4:.5 bb4:1.5 a4:.5 | g4:1 f4:1.5 e4:.5 f4:2', 'Wagner’s Bridal Chorus, from his opera Lohengrin.'],
-  ['nacht', 'Eine kleine Nachtmusik', 'classical', 132, 'g4:1 r:.5 d4:.5 g4:1 r:.5 d4:.5 | g4:.5 d4:.5 g4:.5 b4:.5 d5:1 r:1 | c5:1 r:.5 a4:.5 c5:1 r:.5 a4:.5 | c5:.5 a4:.5 f#4:.5 a4:.5 d4:2', 'Mozart. The name means ‘a little night music’.'],
-  ['lullaby', 'Brahms’s Lullaby', 'classical', 92, 'e4:.5 e4:.5 | g4:2 e4:.5 e4:.5 | g4:2 e4:.5 g4:.5 | c5:1 b4:1.5 a4:.5 | a4:1 g4:2', 'The tune inside a million musical cot toys.'],
-  ['danube', 'The Blue Danube', 'classical', 172, 'd4:1 | d4 f#4 a4 | a4:2 a5:1 | a5:1 r:1 f#5:1 | f#5:1 r:1 d4:1 | d4 f#4 a4 | a4:2 a5:1 | a5:1 r:1 g5:1 | g5:2', 'Johann Strauss’s waltz. It plays as the spaceships turn in 2001: A Space Odyssey.'],
-  ['mountain', 'In the Hall of the Mountain King', 'classical', 132, 'a3:.5 b3:.5 c4:.5 d4:.5 e4:.5 c4:.5 e4:1 | d#4:.5 b3:.5 d#4:1 d4:.5 bb3:.5 d4:1 | a3:.5 b3:.5 c4:.5 d4:.5 e4:.5 c4:.5 e4:.5 a4:.5 | g4:.5 e4:.5 c4:.5 e4:.5 g4:2', 'By Grieg, from Peer Gynt. You may know it from the Alton Towers adverts.'],
-  ['swan', 'Swan Lake', 'classical', 92, 'f#5:2 b4:.5 c#5:.5 d5:.5 e5:.5 | f#5:1.5 d5:.5 f#5:1.5 d5:.5 | f#5:1.5 b4:.5 d5:.5 b4:.5 g4:.5 d5:.5 | b4:3', 'From Tchaikovsky’s ballet.'],
-  ['cancan', 'The Can-Can', 'classical', 168, 'c4:2 d4:.5 f4:.5 e4:.5 d4:.5 | g4 g4 g4:.5 a4:.5 e4:.5 f4:.5 | d4 d4 d4:.5 f4:.5 e4:.5 d4:.5 | c4:.5 c5:.5 b4:.5 a4:.5 g4:.5 f4:.5 e4:.5 d4:.5 | c4:2', 'Offenbach wrote it for his opera Orpheus in the Underworld.'],
-  ['tell', 'The William Tell Overture', 'classical', 152, 'g4:.25 g4:.25 g4:.5 g4:.25 g4:.25 g4:.5 g4:.25 g4:.25 c5:.5 d5:.5 e5:.5 | g4:.25 g4:.25 g4:.5 g4:.25 g4:.25 c5:.5 e5:.25 e5:.25 d5:.5 b4:.5 g4:.5 | g4:.25 g4:.25 g4:.5 g4:.25 g4:.25 g4:.5 g4:.25 g4:.25 c5:.5 d5:.5 e5:.5 | g4:.25 g4:.25 c5:.5 e5:.5 g5:1 f5:.25 e5:.25 d5:.5 c5:1', 'By Rossini, and the theme to The Lone Ranger.'],
-  ['toreador', 'The Toreador Song', 'classical', 112, 'g4:1 a4:.75 g4:.25 e4 e4 | e4:.75 d4:.25 e4:.75 f4:.25 e4:2 | f4:1 d4:.75 g4:.25 e4:2 | c4:1 a3:.75 d4:.25 g3:2', 'From Bizet’s opera Carmen.'],
-  ['hope', 'Land of Hope and Glory', 'classical', 96, 'c5:2 b4:.5 c5:.5 d5:1 | a4:2 g4:2 | f4:2 e4:.5 f4:.5 g4:1 | d4:4', 'Elgar’s tune, sung every year at the Last Night of the Proms.'],
-  ['funeral', 'Chopin’s Funeral March', 'classical', 100, 'bb3:2 bb3:1.5 bb3:.5 | bb3:2 db4:1.5 c4:.5 | c4:1.5 bb3:.5 bb3:1.5 a3:.5 | bb3:3', ''],
-  ['entertainer', 'The Entertainer', 'classical', 144, 'd4:.5 d#4:.5 | e4:.5 c5:1 e4:.5 c5:1 e4:.5 c5:2.5 | c5:.5 d5:.5 d#5:.5 e5:.5 c5:.5 d5:.5 e5:1 b4:.5 d5:1 c5:2', 'Scott Joplin’s ragtime hit from 1902, and a favourite of ice-cream vans.'],
-  ['morning', 'Morning Mood', 'classical', 126, 'g4:.5 e4:.5 d4:.5 c4:.5 d4:.5 e4:.5 | g4:.5 e4:.5 d4:.5 c4:.5 d4:.5 e4:.5 | g4:.5 e4:.5 g4:.5 a4:.5 e4:.5 a4:.5 | g4:.5 e4:.5 d4:.5 c4:1.5', 'By Grieg. The sound of every sunrise in every advert.'],
-  ['spring', 'Spring from The Four Seasons', 'classical', 104, 'c4:.5 | e4:.5 e4:.5 e4:.5 d4:.25 c4:.25 g4:1.5 g4:.25 f4:.25 | e4:.5 e4:.5 e4:.5 d4:.25 c4:.25 g4:1.5 g4:.25 f4:.25 | e4:.5 f4:.25 g4:.25 f4:.5 e4:.5 d4:2', 'By Vivaldi.'],
-  ['minuet', 'Minuet in G', 'classical', 132, 'd5:1 g4:.5 a4:.5 b4:.5 c5:.5 | d5 g4 g4 | e5:1 c5:.5 d5:.5 e5:.5 f#5:.5 | g5 g4 g4', 'Long credited to Bach, though Christian Petzold wrote it.'],
-
-  ['twinkle', 'Twinkle, Twinkle, Little Star', 'trad', 126, 'c4 c4 g4 g4 a4 a4 g4:2 | f4 f4 e4 e4 d4 d4 c4:2', 'The alphabet song and Baa, Baa, Black Sheep share the same tune.'],
-  ['birthday', 'Happy Birthday to You', 'trad', 116, 'g4:.75 g4:.25 a4 g4 c5 b4:2 | g4:.75 g4:.25 a4 g4 d5 c5:2', ''],
-  ['frere', 'Frère Jacques', 'trad', 126, 'c4 d4 e4 c4 | c4 d4 e4 c4 | e4 f4 g4:2 | e4 f4 g4:2', ''],
-  ['london', 'London Bridge Is Falling Down', 'trad', 132, 'g4:1.5 a4:.5 g4 f4 | e4 f4 g4:2 | d4 e4 f4:2 | e4 f4 g4:2', ''],
-  ['row', 'Row, Row, Row Your Boat', 'trad', 176, 'c4:1.5 c4:1.5 | c4:1 d4:.5 e4:1.5 | e4:1 d4:.5 e4:1 f4:.5 | g4:3 | c5:.5 c5:.5 c5:.5 g4:.5 g4:.5 g4:.5 | e4:.5 e4:.5 e4:.5 c4:.5 c4:.5 c4:.5 | g4:1 f4:.5 e4:1 d4:.5 | c4:3', ''],
-  ['king', 'God Save the King', 'trad', 108, 'g4 g4 a4 | f#4:1.5 g4:.5 a4 | b4 b4 c5 | b4:1.5 a4:.5 g4 | a4 g4 f#4 | g4:3', ''],
-  ['auld', 'Auld Lang Syne', 'trad', 100, 'c4:1 | f4:1.5 f4:.5 f4 a4 | g4:1.5 f4:.5 g4 a4 | f4:1.5 f4:.5 a4 c5 | d5:3', 'The words are by Robert Burns.'],
-  ['grace', 'Amazing Grace', 'trad', 96, 'd4:1 | g4:2 b4:.5 g4:.5 | b4:2 a4:1 | g4:2 e4:1 | d4:3', ''],
-  ['saints', 'When the Saints Go Marching In', 'trad', 184, 'c4 e4 f4 g4:4 r:1 | c4 e4 f4 g4:4 r:1 | c4 e4 f4 g4:2 e4:2 c4:2 e4:2 d4:4', ''],
-  ['yankee', 'Yankee Doodle', 'trad', 138, 'c4 c4 d4 e4 | c4 e4 d4 g3 | c4 c4 d4 e4 | c4:2 b3:2', ''],
-  ['macdonald', 'Old MacDonald Had a Farm', 'trad', 132, 'g4 g4 g4 d4 | e4 e4 d4:2 | b4 b4 a4 a4 | g4:3', ''],
-  ['sailor', 'Drunken Sailor', 'trad', 138, 'a4:1 a4:.5 a4:.5 a4:1 a4:.5 a4:.5 | a4 d4 f4 a4 | g4:1 g4:.5 g4:.5 g4:1 g4:.5 g4:.5 | g4 c4 e4 g4', ''],
-  ['green', 'Greensleeves', 'trad', 160, 'a4:1 | c5:2 d5:1 | e5:1.5 f5:.5 e5:1 | d5:2 b4:1 | g4:1.5 a4:.5 b4:1 | c5:2 a4:1 | a4:1.5 g#4:.5 a4:1 | b4:2 g#4:1 | e4:2', 'Around since Tudor times, and another ice-cream van favourite.'],
-  ['weasel', 'Pop Goes the Weasel', 'trad', 176, 'c4:1 c4:.5 d4:1 d4:.5 | e4:.5 g4:.5 e4:.5 c4:1.5 | c4:1 c4:.5 d4:1 d4:.5 | e4:1.5 c4:1.5 | c4:1 c4:.5 d4:1 d4:.5 | e4:.5 g4:.5 e4:.5 c4:1.5 | a4:1.5 d4:1 f4:.5 | e4:1.5 c4:1.5', ''],
-  ['cucaracha', 'La Cucaracha', 'trad', 138, 'c4:.5 c4:.5 c4:.5 f4:1.5 a4:1 | c4:.5 c4:.5 c4:.5 f4:1.5 a4:1 | f4:1 f4:.5 e4:.5 e4:.5 d4:.5 d4:.5 c4:1.5', 'The title is Spanish for ‘the cockroach’.'],
-  ['susanna', 'Oh! Susanna', 'trad', 132, 'c4:.5 d4:.5 | e4 g4 g4:1.5 a4:.5 | g4 e4 c4:1.5 d4:.5 | e4 e4 d4 c4 | d4:3', ''],
-  ['camptown', 'Camptown Races', 'trad', 138, 'g4 g4 e4 g4 | a4 g4 e4:2 | e4 d4:3 | e4 d4:3', ''],
-  ['dannyboy', 'Danny Boy', 'trad', 96, 'b3:.5 c4:.5 d4:.5 | e4:1.5 d4:.5 e4:.5 a4:.5 g4:.5 e4:.5 | d4:.5 c4:.5 a3:1.5 c4:.5 e4:.5 f4:.5 | g4:1.5 a4:.5 g4:.5 e4:.5 c4:.5 e4:.5 | d4:2.5', 'The tune is the Londonderry Air.'],
-  ['daisy', 'Daisy Bell', 'trad', 104, 'g5:1.5 e5:1.5 c5:1.5 g4:1.5 | a4:.5 b4:.5 c5:.5 a4:1 c5:.5 g4:3', 'Better known by its chorus about a bicycle made for two.'],
-  ['ballgame', 'Take Me Out to the Ball Game', 'trad', 176, 'c4:2 c5:1 | a4 g4 e4 | g4:3 | d4:3 | c4:2 c5:1 | a4 g4 e4 | g4:4', ''],
-
-  ['jingle', 'Jingle Bells', 'carol', 168, 'e4 e4 e4:2 | e4 e4 e4:2 | e4 g4 c4:1.5 d4:.5 | e4:4', ''],
-  ['joy', 'Joy to the World', 'carol', 108, 'c5:1 b4:.75 a4:.25 g4:1.5 f4:.5 | e4 d4 c4:1.5 g4:.5 | a4:1.5 a4:.5 b4:1.5 b4:.5 | c5:2', ''],
-  ['deck', 'Deck the Halls', 'carol', 144, 'g4:1.5 f4:.5 e4 d4 | c4 d4 e4 c4 | d4:.5 e4:.5 f4:.5 d4:.5 e4:1.5 d4:.5 | c4 b3 c4:2', ''],
-  ['wewish', 'We Wish You a Merry Christmas', 'carol', 160, 'd4:1 | g4:1 g4:.5 a4:.5 g4:.5 f#4:.5 | e4 e4 e4 | a4:1 a4:.5 b4:.5 a4:.5 g4:.5 | f#4 d4 d4 | b4:1 b4:.5 c5:.5 b4:.5 a4:.5 | g4:1 e4:1 d4:.5 d4:.5 | e4 a4 f#4 | g4:2', ''],
-  ['silent', 'Silent Night', 'carol', 96, 'g4:1.5 a4:.5 g4:1 | e4:3 | g4:1.5 a4:.5 g4:1 | e4:3', ''],
-  ['wenceslas', 'Good King Wenceslas', 'carol', 132, 'g4 g4 g4 a4 | g4 g4 d4:2 | e4 d4 e4 f#4 | g4:2 g4:2', ''],
+// Made by media.py from picked.json.
+// [recording, answer, wrong, wrong, wrong, fact]
+export const TUNES = [
+  ['carmen', 'Overture from Carmen', 'William Tell Overture', 'The Marriage of Figaro', '1812 Overture', 'Bizet’s Carmen is set in Seville.'],
+  ['cancan', 'The Can-Can', 'Flight of the Bumblebee', 'Sabre Dance', 'The Blue Danube', 'It comes from Offenbach’s Orpheus in the Underworld.'],
+  ['moonlight', 'Moonlight Sonata', 'Clair de Lune', 'Für Elise', 'Minute Waltz', 'By Beethoven.'],
+  ['elise', 'Für Elise', 'Moonlight Sonata', 'Clair de Lune', 'Turkish March', 'By Beethoven, and played by nearly everyone who has had piano lessons.'],
+  ['spring', 'Spring from The Four Seasons', 'Pachelbel’s Canon', 'Eine kleine Nachtmusik', 'Morning from Peer Gynt', 'By Vivaldi.'],
+  ['winter', 'Winter from The Four Seasons', 'Danse Macabre', 'Air on the G String', 'Swan Lake', 'By Vivaldi.'],
+  ['toccata', 'Toccata and Fugue in D minor', 'Night on Bald Mountain', 'Zadok the Priest', 'The Funeral March', 'The classic haunted house organ tune, usually credited to Bach.'],
+  ['nacht', 'Eine kleine Nachtmusik', 'The Four Seasons', 'The Marriage of Figaro', 'Turkish March', 'Mozart’s title means “a little night music”.'],
+  ['canon', 'Pachelbel’s Canon', 'Air on the G String', 'Ave Maria', 'Jerusalem', 'A favourite for walking down the aisle.'],
+  ['turkish', 'Turkish March', 'Minute Waltz', 'The Entertainer', 'Radetzky March', 'By Mozart.'],
+  ['fifth', 'Beethoven’s Fifth Symphony', 'Beethoven’s Ninth Symphony', '1812 Overture', 'Mars from The Planets', 'The most famous four notes in music.'],
+  ['ode', 'Ode to Joy', 'Jerusalem', 'Rule, Britannia!', 'Hallelujah Chorus', 'From Beethoven’s Ninth Symphony.'],
+  ['swan', 'Swan Lake', 'The Nutcracker', 'The Blue Danube', 'Sleeping Beauty', 'By Tchaikovsky.'],
+  ['sugar', 'Dance of the Sugar Plum Fairy', 'Swan Lake', 'Aquarium from Carnival of the Animals', 'Danse Macabre', 'From Tchaikovsky’s ballet The Nutcracker.'],
+  ['bald', 'Night on Bald Mountain', 'Ride of the Valkyries', 'In the Hall of the Mountain King', 'Mars from The Planets', 'By Mussorgsky.'],
+  ['valkyries', 'Ride of the Valkyries', '1812 Overture', 'Mars from The Planets', 'Pomp and Circumstance', 'By Wagner, and the helicopter scene in Apocalypse Now.'],
+  ['bee', 'Flight of the Bumblebee', 'The Can-Can', 'Minute Waltz', 'Danse Macabre', 'By Rimsky-Korsakov.'],
+  ['nessun', 'Nessun Dorma', 'O Sole Mio', 'La Donna è Mobile', 'Ave Maria', 'Pavarotti’s version was the BBC’s tune for the 1990 World Cup.'],
+  ['mountain', 'In the Hall of the Mountain King', 'Night on Bald Mountain', 'Flight of the Bumblebee', 'Danse Macabre', 'From Grieg’s Peer Gynt.'],
+  ['danube', 'The Blue Danube', 'Swan Lake', 'Dance of the Hours', 'Radetzky March', 'A waltz by Johann Strauss II.'],
+  ['morning', 'Morning from Peer Gynt', 'Spring from The Four Seasons', 'Clair de Lune', 'The Swan', 'By Grieg.'],
+  ['bridal', 'Here Comes the Bride', 'The Wedding March', 'Land of Hope and Glory', 'Pachelbel’s Canon', 'Its proper name is the Bridal Chorus, by Wagner.'],
+  ['clair', 'Clair de Lune', 'Moonlight Sonata', 'Für Elise', 'Gymnopédie No. 1', 'By Debussy.'],
+  ['wedding', 'The Wedding March', 'Here Comes the Bride', 'Pomp and Circumstance', 'Zadok the Priest', 'By Mendelssohn, for A Midsummer Night’s Dream.'],
+  ['zara', 'The theme from 2001: A Space Odyssey', 'Mars from The Planets', 'Ride of the Valkyries', 'Zadok the Priest', 'Its proper name is Also sprach Zarathustra, by Richard Strauss.'],
+  ['tell', 'William Tell Overture', '1812 Overture', 'Overture from Carmen', 'The Can-Can', 'By Rossini. It was also the Lone Ranger’s theme.'],
+  ['radetzky', 'Radetzky March', 'Colonel Bogey March', 'Liberty Bell March', 'Turkish March', 'By Johann Strauss senior. Audiences clap along.'],
+  ['donna', 'La Donna è Mobile', 'Nessun Dorma', 'O Sole Mio', 'Funiculì, Funiculà', 'From Verdi’s Rigoletto.'],
+  ['airg', 'Air on the G String', 'Pachelbel’s Canon', 'The Swan', 'Ave Maria', 'By Bach, and long known as the Hamlet cigar advert.'],
+  ['anthem', 'God Save the King', 'Rule, Britannia!', 'Jerusalem', 'Land of Hope and Glory', ''],
+  ['jupiter', 'Jupiter from The Planets', 'Mars from The Planets', 'Jerusalem', 'Pomp and Circumstance', 'By Holst. This part became the hymn I Vow to Thee, My Country.'],
+  ['mars', 'Mars from The Planets', 'Jupiter from The Planets', 'Ride of the Valkyries', 'Night on Bald Mountain', 'Holst called it the Bringer of War.'],
+  ['marseil', 'La Marseillaise', 'God Save the King', 'Colonel Bogey March', 'The Star-Spangled Banner', 'The national anthem of France.'],
+  ['pomp', 'Land of Hope and Glory', 'Jerusalem', 'Rule, Britannia!', 'I Vow to Thee, My Country', 'The tune is Elgar’s Pomp and Circumstance March No. 1.'],
+  ['bogey', 'Colonel Bogey March', 'Radetzky March', 'Liberty Bell March', 'The British Grenadiers', 'Whistled in The Bridge on the River Kwai.'],
+  ['rhapsody', 'Rhapsody in Blue', 'The Entertainer', 'The Blue Danube', 'Maple Leaf Rag', 'By George Gershwin.'],
+  ['silent', 'Silent Night', 'Away in a Manger', 'O Holy Night', 'In the Bleak Midwinter', ''],
+  ['jingle', 'Jingle Bells', 'Deck the Halls', 'We Wish You a Merry Christmas', 'Winter Wonderland', ''],
+  ['brave', 'Scotland the Brave', 'Flower of Scotland', 'Auld Lang Syne', 'Amazing Grace', ''],
+  ['liberty', 'Monty Python’s Flying Circus theme', 'Dad’s Army theme', 'Match of the Day theme', 'The Great Escape theme', 'Its proper name is the Liberty Bell March, by Sousa.'],
+  ['aquarium', 'Aquarium from Carnival of the Animals', 'Dance of the Sugar Plum Fairy', 'Clair de Lune', 'Swan Lake', 'By Saint-Saëns.'],
+  ['theswan', 'The Swan', 'Swan Lake', 'Air on the G String', 'Ave Maria', 'From Carnival of the Animals, by Saint-Saëns.'],
+  ['rule', 'Rule, Britannia!', 'Land of Hope and Glory', 'Jerusalem', 'God Save the King', 'A Last Night of the Proms favourite.'],
+  ['auld', 'Auld Lang Syne', 'Scotland the Brave', 'Danny Boy', 'Abide with Me', ''],
+  ['sleeves', 'Greensleeves', 'Scarborough Fair', 'The Skye Boat Song', 'Danny Boy', 'The ice cream van classic, often wrongly credited to Henry VIII.'],
+  ['minute', 'Minute Waltz', 'Flight of the Bumblebee', 'Turkish March', 'The Entertainer', 'By Chopin, and the tune of Just a Minute on Radio 4.'],
+  ['stars', 'The Stars and Stripes Forever', 'Liberty Bell March', 'The Star-Spangled Banner', 'Radetzky March', 'By Sousa.'],
+  ['zadok', 'Zadok the Priest', 'Hallelujah Chorus', 'Jerusalem', 'Ode to Joy', 'By Handel. The Champions League anthem is based on it.'],
+  ['maple', 'Maple Leaf Rag', 'The Entertainer', 'Rhapsody in Blue', 'Minute Waltz', 'Played by its composer, Scott Joplin, on a piano roll from 1916.'],
+  ['entertainer', 'The Entertainer', 'Maple Leaf Rag', 'Turkish March', 'Daisy Bell', 'By Scott Joplin, and the theme of The Sting.'],
+  ['hungarian', 'Brahms’s Hungarian Dance No. 5', 'Flight of the Bumblebee', 'Radetzky March', 'The Can-Can', ''],
+  ['mozart40', 'Mozart’s Symphony No. 40', 'Beethoven’s Fifth Symphony', 'The Marriage of Figaro', 'Eine kleine Nachtmusik', ''],
+  ['funeral', 'The Funeral March', 'Moonlight Sonata', 'Toccata and Fugue in D minor', 'Abide with Me', 'By Chopin.'],
+  ['danny', 'Danny Boy', 'The Skye Boat Song', 'Amazing Grace', 'Auld Lang Syne', ''],
+  ['tetris', 'The Tetris music', 'The Super Mario music', 'The Pac-Man music', 'The Sonic the Hedgehog music', 'It’s an old Russian folk song called Korobeiniki.'],
+  ['gymno', 'Gymnopédie No. 1', 'Clair de Lune', 'Moonlight Sonata', 'The Swan', 'By Erik Satie.'],
+  ['gladiators', 'Entrance of the Gladiators', 'The Can-Can', 'Liberty Bell March', 'Sabre Dance', 'The tune everybody hears when circus clowns appear.'],
+  ['saints', 'When the Saints Go Marching In', 'Swing Low, Sweet Chariot', 'Oh! Susanna', 'Yankee Doodle', ''],
+  ['grenadiers', 'The British Grenadiers', 'Colonel Bogey March', 'Rule, Britannia!', 'Scotland the Brave', ''],
+  ['lullaby', 'Brahms’s Lullaby', 'Twinkle, Twinkle, Little Star', 'Rock-a-bye Baby', 'Greensleeves', ''],
+  ['grace', 'Amazing Grace', 'Abide with Me', 'Danny Boy', 'Jerusalem', ''],
+  ['hovis', 'The New World Symphony', 'Morning from Peer Gynt', 'Jupiter from The Planets', 'The Swan', 'By Dvořák. It’s the tune from the Hovis advert with the boy on the bike.'],
+  ['hornpipe', 'The Sailor’s Hornpipe', 'The British Grenadiers', 'Drunken Sailor', 'Scotland the Brave', 'The Blue Peter theme is a hornpipe too.'],
+  ['jerusalem', 'Jerusalem', 'Abide with Me', 'Land of Hope and Glory', 'I Vow to Thee, My Country', 'Words by William Blake, music by Hubert Parry.'],
+  ['hallelujah', 'Hallelujah Chorus', 'Zadok the Priest', 'Ode to Joy', 'Ave Maria', 'From Handel’s Messiah.'],
+  ['abide', 'Abide with Me', 'Jerusalem', 'Amazing Grace', 'Silent Night', 'Sung before the FA Cup Final.'],
+  ['cucaracha', 'La Cucaracha', 'La Bamba', 'Guantanamera', 'Tequila', 'The title means “the cockroach”.'],
+  ['skye', 'The Skye Boat Song', 'Danny Boy', 'Greensleeves', 'Loch Lomond', ''],
+  ['twinkle', 'Twinkle, Twinkle, Little Star', 'Frère Jacques', 'Rock-a-bye Baby', 'London Bridge Is Falling Down', ''],
+  ['figaro', 'The Marriage of Figaro', 'William Tell Overture', 'Overture from Carmen', 'Eine kleine Nachtmusik', 'By Mozart.'],
+  ['liebes', 'Liszt’s Liebestraum', 'Moonlight Sonata', 'Clair de Lune', 'Minute Waltz', 'The title means “dream of love”.'],
+  ['nocturne', 'Chopin’s Nocturne in E flat', 'Für Elise', 'Moonlight Sonata', 'Gymnopédie No. 1', ''],
+  ['swinglow', 'Swing Low, Sweet Chariot', 'When the Saints Go Marching In', 'Amazing Grace', 'Oh! Susanna', 'Recorded in 1909 by the Fisk Jubilee Singers.'],
+  ['funiculi', 'Funiculì, Funiculà', 'O Sole Mio', 'La Donna è Mobile', 'Nessun Dorma', 'Written for the opening of a railway up Mount Vesuvius.'],
 ];
-
-export const TUNES = RAW.map(([id, title, group, bpm, notes, fact]) => {
-  const parsed = parseTune(notes);
-  const beats = parsed.reduce((n, x) => n + x[1], 0);
-  return { id, title, group, bpm, notes: parsed, fact, secs: (beats * 60) / bpm };
-});
-
-export const tuneById = (id) => TUNES.find((t) => t.id === id);

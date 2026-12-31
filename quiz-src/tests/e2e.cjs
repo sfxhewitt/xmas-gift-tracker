@@ -24,7 +24,7 @@ const errors = [];
   const sp = BROKER ? BROKER + '&speed=' + SPEED : '?speed=' + SPEED;
   await tv.goto(`${BASE}${sp}#tv=1&names=${NAMES.map((n, i) => n + ':' + AVS[i]).join(',')}`);
   await tv.waitForSelector('.lobby .qr svg');
-  await tv.keyboard.press('a'); // any button switches the sound on, which lets tunes in
+  await tv.keyboard.press('a'); // any button switches the sound on
   await sleep(1200);
   const shot = async (page, name) => { await page.screenshot({ path: `${OUT}/${name}.png` }); };
   await shot(tv, '01-tv-lobby-empty');

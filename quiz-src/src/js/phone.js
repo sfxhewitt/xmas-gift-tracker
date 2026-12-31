@@ -212,7 +212,7 @@ export function mountPhone(root, { room, pid, send, onLeaveRoom }) {
     if (rv.type === 'mc' || rv.type === 'tf') {
       const right = q.opts[rv.correct];
       if (!picked) body = `${big('⏳')}<h2>Too slow!</h2><p>It was <b>${esc(right)}</b></p>`;
-      else if (rv.ok[k]) body = `${big('✅')}<h2>Correct!</h2><p class="pts">+${fmt(pts)}</p>${rv.fastest === k && S.players.length > 1 ? '<p class="tag">Fastest finger</p>' : ''}${rv.strk && rv.strk[k] ? `<p class="tag">${emojiHtml('🔥')} ${rv.strk[k]} in a row</p>` : ''}${usedJoker ? `<p class="tag">${emojiHtml('🃏')} Joker doubled it</p>` : ''}`;
+      else if (rv.ok[k]) body = `${big('✅')}<h2>Correct!</h2><p>It was <b>${esc(right)}</b></p><p class="pts">+${fmt(pts)}</p>${rv.fastest === k && S.players.length > 1 ? '<p class="tag">Fastest finger</p>' : ''}${rv.strk && rv.strk[k] ? `<p class="tag">${emojiHtml('🔥')} ${rv.strk[k]} in a row</p>` : ''}${usedJoker ? `<p class="tag">${emojiHtml('🃏')} Joker doubled it</p>` : ''}`;
       else body = `${big('❌')}<h2>Not this time</h2><p>It was <b>${esc(right)}</b></p>${usedJoker ? '<p class="tag">That was your Joker, too</p>' : ''}`;
     } else if (rv.type === 'num') {
       const ansText = `${fmt(rv.correct)}${rv.unit ? ' ' + esc(rv.unit) : ''}`;

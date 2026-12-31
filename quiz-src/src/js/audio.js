@@ -1,5 +1,5 @@
-// Synthesised game-show sounds and a little carol for the lobby. Everything
-// is made in the browser, so there are no sound files to download.
+// The quiz's sound: effects made in the browser, plus recordings for the
+// quizmaster's voice, the background music and the music round.
 import { store } from './util.js';
 
 let ctx = null, master = null, musicBus = null;
@@ -78,35 +78,69 @@ function noise(at, dur, o = {}) {
 const N = (n) => 440 * 2 ** ((n - 69) / 12); // MIDI note → Hz
 const bell = (at, vol = 0.05, bus) => { noise(at, 0.09, { from: 9000, filter: 'highpass', vol, bus }); tone(N(103), at, 0.12, { type: 'triangle', vol: vol * 0.6, bus }); };
 
-// Name That Tune. Everything goes through its own volume control, so a tune
-// can be cut off the moment the answer is shown.
-let tuneBus = null;
-export function stopTune() {
-  if (!tuneBus) return;
-  const b = tuneBus;
-  tuneBus = null;
-  try { b.gain.setTargetAtTime(0, ctx.currentTime, 0.06); setTimeout(() => b.disconnect(), 500); } catch {}
+// The quizmaster's voice: one short recording per question, made ahead of
+// time. voice/clips.json lists each clip and how long it lasts. Without it
+// the quiz simply runs silently, as before.
+let clips = {}, voiceSrc = null;
+const buffers = new Map();
+export async function loadVoice() {
+  try { const r = await fetch('voice/clips.json', { cache: 'no-cache' }); if (r.ok) clips = await r.json(); } catch {}
 }
-export function playTune(t, times = 1) {
-  stopTune();
-  if (!t || !audioReady() || muted) return;
-  tuneBus = ctx.createGain();
-  tuneBus.gain.value = 1;
-  tuneBus.connect(master);
-  const beat = 60 / t.bpm;
-  let at = 0.15;
-  for (let i = 0; i < times; i++) {
-    for (const [n, len] of t.notes) {
-      const d = len * beat;
-      if (n !== null) {
-        tone(N(n), at, Math.max(0.12, d * 0.95), { type: 'triangle', vol: 0.34, bus: tuneBus });
-        tone(N(n + 12), at, Math.max(0.1, d * 0.6), { type: 'sine', vol: 0.1, bus: tuneBus });
-        tone(N(n - 12), at, Math.max(0.12, d * 0.9), { type: 'sine', vol: 0.12, bus: tuneBus });
-      }
-      at += d;
-    }
-    at += 1.2;
+export const voiceMs = (id) => (audioReady() && !muted && clips[id]) || 0;
+function load(url) {
+  if (!ctx) return null;
+  if (!buffers.has(url)) {
+    if (buffers.size > 16) buffers.delete(buffers.keys().next().value);
+    buffers.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error('missing clip'); return r.arrayBuffer(); })
+      .then((b) => new Promise((ok, bad) => ctx.decodeAudioData(b, ok, bad))).catch(() => { buffers.delete(url); return null; }));
   }
+  return buffers.get(url);
+}
+export const preloadVoice = (id) => (clips[id] ? load(`voice/${id}.mp3`) : null);
+export const preloadClip = (id) => load(`music/${id}.mp3`);
+export function stopVoice() {
+  const v = voiceSrc;
+  voiceSrc = null;
+  if (v && v.src) { try { v.src.stop(); } catch {} }
+  if (musicBus) musicBus.gain.setTargetAtTime(0.3, ctx.currentTime, 0.2);
+}
+export async function playVoice(id) {
+  stopVoice();
+  const p = voiceMs(id) && preloadVoice(id);
+  if (!p) return;
+  const me = (voiceSrc = { src: null });
+  const buf = await p;
+  if (!buf || voiceSrc !== me) return; // the game has moved on
+  me.src = ctx.createBufferSource();
+  me.src.buffer = buf;
+  const g = ctx.createGain();
+  g.gain.value = 1.25;
+  me.src.connect(g).connect(master);
+  musicBus.gain.setTargetAtTime(0.07, ctx.currentTime, 0.08); // music down while the voice talks
+  me.src.onended = () => { if (voiceSrc === me) stopVoice(); };
+  me.src.start();
+}
+
+// A piece of music for the music round. It loops until the question is over.
+let clipSrc = null;
+export function stopClip() {
+  const c = clipSrc;
+  clipSrc = null;
+  if (!c || !c.src) return;
+  c.g.gain.setTargetAtTime(0, ctx.currentTime, 0.12);
+  try { c.src.stop(ctx.currentTime + 0.6); } catch {}
+}
+export async function playClip(id) {
+  stopClip();
+  const me = (clipSrc = { src: null, g: null });
+  const buf = await preloadClip(id);
+  if (!buf || clipSrc !== me) return;
+  me.src = ctx.createBufferSource();
+  me.src.buffer = buf;
+  me.src.loop = true;
+  me.g = ctx.createGain();
+  me.src.connect(me.g).connect(master);
+  me.src.start();
 }
 
 export const sfx = {
@@ -137,66 +171,27 @@ export const sfx = {
   },
 };
 
-// 'Jingle Bells' (James Lord Pierpont, 1857, long out of copyright):
-// [MIDI note, length in beats] for the chorus, with one bass note per bar.
-const CAROL = [
-  [64, 1], [64, 1], [64, 2], [64, 1], [64, 1], [64, 2], [64, 1], [67, 1], [60, 1.5], [62, 0.5], [64, 4],
-  [65, 1], [65, 1], [65, 1.5], [65, 0.5], [65, 1], [64, 1], [64, 1], [64, 0.5], [64, 0.5], [64, 1], [62, 1], [62, 1], [64, 1], [62, 2], [67, 2],
-  [64, 1], [64, 1], [64, 2], [64, 1], [64, 1], [64, 2], [64, 1], [67, 1], [60, 1.5], [62, 0.5], [64, 4],
-  [65, 1], [65, 1], [65, 1.5], [65, 0.5], [65, 1], [64, 1], [64, 1], [64, 0.5], [64, 0.5], [67, 1], [67, 1], [65, 1], [62, 1], [60, 4],
-];
-const CAROL_BASS = [48, 48, 48, 48, 53, 48, 50, 55, 48, 48, 48, 48, 53, 48, 55, 48];
-const CAROL_EVENTS = (() => {
-  const ev = [];
-  let b = 0;
-  for (const [n, len] of CAROL) { ev.push({ b, n, len, k: 'lead' }); b += len; }
-  CAROL_BASS.forEach((n, bar) => { ev.push({ b: bar * 4, n, len: 1.6, k: 'bass' }); ev.push({ b: bar * 4 + 2, n: n + 7, len: 1.6, k: 'bass' }); });
-  for (let i = 0; i < b; i++) ev.push({ b: i, k: 'bell', soft: i % 2 === 1 });
-  ev.sort((a, c) => a.b - c.b);
-  return { ev, beats: b };
-})();
-
-// Background music: 'carol' for the lobby and scoreboards, 'think' while a
-// question is open, or null for silence.
-export function music(kind) {
+// Background music, recorded for the quiz: 'lobby' for the lobby and
+// scoreboards, 'think' while a question is open, 'winner' for the podium, or
+// null for silence. Each file loops without a gap.
+export async function music(kind) {
   if (!ctx || loop?.kind === kind) return;
-  if (loop) { clearInterval(loop.timer); loop = null; }
-  if (!kind) return;
-  if (kind === 'carol') {
-    const beat = 60 / 172;
-    let i = 0, pass = 0, start = ctx.currentTime + 0.15;
-    const sched = () => {
-      for (;;) {
-        const e = CAROL_EVENTS.ev[i], when = start + e.b * beat;
-        if (when > ctx.currentTime + 0.5) break;
-        const at = Math.max(0, when - ctx.currentTime);
-        // After a long pause (TV went to sleep), skip the notes that were missed.
-        if (when < ctx.currentTime - 0.25) { /* missed */ } else if (e.k === 'lead') {
-          const up = pass % 2 ? 12 : 0;
-          tone(N(e.n + 12 + up), at, e.len * beat * 0.92, { type: 'triangle', vol: 0.2, bus: musicBus });
-          tone(N(e.n + up), at, e.len * beat * 0.7, { type: 'square', vol: 0.035, bus: musicBus });
-        } else if (e.k === 'bass') tone(N(e.n - 12), at, e.len * beat, { type: 'sine', vol: 0.3, attack: 0.02, bus: musicBus });
-        else bell(at, e.soft ? 0.035 : 0.07, musicBus);
-        if (++i >= CAROL_EVENTS.ev.length) { i = 0; pass++; start += CAROL_EVENTS.beats * beat; }
-      }
-    };
-    sched();
-    loop = { kind, timer: setInterval(sched, 120) };
-    return;
+  const old = loop;
+  loop = null;
+  if (old && old.src) {
+    old.g.gain.setTargetAtTime(0, ctx.currentTime, 0.15);
+    try { old.src.stop(ctx.currentTime + 0.8); } catch {}
   }
-  const beat = 60 / 112;
-  const chords = [[45, 52], [45, 52], [43, 50], [41, 48]];
-  let step = 0, next = ctx.currentTime + 0.1;
-  const sched = () => {
-    while (next < ctx.currentTime + 0.4) {
-      const at = next - ctx.currentTime, ch = chords[Math.floor(step / 8) % chords.length];
-      if (step % 2 === 0) tone(N(ch[0] - 12), at, beat * 0.5, { type: 'sine', vol: 0.3, slide: N(ch[0] - 14), bus: musicBus });
-      if (step % 4 === 3) tone(N(ch[1] + 12), at, beat * 0.3, { type: 'square', vol: 0.02, bus: musicBus });
-      if (step % 4 === 1) bell(at, 0.02, musicBus);
-      step++;
-      next += beat / 2;
-    }
-  };
-  sched();
-  loop = { kind, timer: setInterval(sched, 120) };
+  if (!kind) return;
+  const me = (loop = { kind, src: null, g: null });
+  const buf = await load(`music/${kind}.mp3`);
+  if (loop !== me) return; // something else has started since
+  if (!buf) { loop = null; return; }
+  me.src = ctx.createBufferSource();
+  me.src.buffer = buf;
+  me.src.loop = true;
+  me.g = ctx.createGain();
+  me.g.gain.value = kind === 'winner' ? 1.6 : 1;
+  me.src.connect(me.g).connect(musicBus);
+  me.src.start();
 }
