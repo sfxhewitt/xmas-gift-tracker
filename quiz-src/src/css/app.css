@@ -290,3 +290,7 @@ img.emo { height: 1em; width: 1em; vertical-align: -.14em; display: inline-block
 @keyframes eq { from { transform: scaleY(.14); } to { transform: scaleY(1); } }
 .tv .listen + .qtext { color: #fff !important; } .tv .asking .listen + .qtext { font-size: calc(var(--u) * 5) !important; }
 .tv .told .listen { height: calc(var(--u) * 5); margin-bottom: calc(var(--u) * .5); }
+
+/* Waiting for slow phones before the clock starts. */
+.tv .asknow.hold { animation: holdpulse 1s ease-in-out infinite alternate; }
+@keyframes holdpulse { from { opacity: .45; } to { opacity: 1; } }

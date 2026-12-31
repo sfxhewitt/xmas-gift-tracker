@@ -24,7 +24,10 @@ export function mountPhone(root, { room, pid, send, onLeaveRoom }) {
 
   const byKey = (k) => S.players.find((p) => p.k === k);
   const rankOf = (k) => { const sorted = [...S.players].sort((a, b) => b.s - a.s); const mine = byKey(k); return mine ? sorted.findIndex((p) => p.s === mine.s) + 1 : 0; };
-  const act = (m) => send({ pid, ...m });
+  // Every message says which question this phone has its buttons up for, so
+  // the clock can wait for phones on slow Wi-Fi.
+  let shownQ = -1, shownAt = 0;
+  const act = (m) => send({ pid, g: shownQ, ...m });
 
   function join(name, avatar) {
     name = cleanName(name);
@@ -56,6 +59,13 @@ export function mountPhone(root, { room, pid, send, onLeaveRoom }) {
     if (s.phase !== 'question') { jokerArmed = false; numDraft = ''; }
     if (s.phase === 'lobby' || s.phase === 'final') { menuOpen = false; endArmed = false; }
     render();
+    if (me && s.phase === 'question') {
+      const fresh = shownQ !== s.qn;
+      if (fresh) { shownQ = s.qn; shownAt = Date.now(); }
+      if (fresh || s.hold) act({ t: 'got' });
+      // The count starts when the clock does.
+      if (s.hold) shownAt = Date.now();
+    } else if (s.phase === 'lobby') shownQ = 0;
   }
 
   function status(up) { net.up = up; renderTop(); }
@@ -249,14 +259,14 @@ export function mountPhone(root, { room, pid, send, onLeaveRoom }) {
 
   // ---- taps ------------------------------------------------------------
   function answer(a) {
-    if (!S || S.phase !== 'question' || !me || pending || (S.ans || []).includes(me.k)) return;
-    pending = { q: S.qn, a, j: jokerArmed && me.j };
+    if (!S || S.phase !== 'question' || S.late || !me || pending || (S.ans || []).includes(me.k)) return;
+    pending = { q: S.qn, a, j: jokerArmed && me.j, ms: Date.now() - shownAt };
     buzz(30);
     flush();
     render();
   }
   function flush() {
-    if (pending && S && S.phase === 'question' && S.qn === pending.q && me && !(S.ans || []).includes(me.k)) act({ t: 'ans', q: pending.q, a: pending.a, j: pending.j });
+    if (pending && S && S.phase === 'question' && S.qn === pending.q && me && !(S.ans || []).includes(me.k)) act({ t: 'ans', q: pending.q, a: pending.a, j: pending.j, ms: pending.ms });
   }
 
   root.addEventListener('click', (e) => {
@@ -309,7 +319,7 @@ export function mountPhone(root, { room, pid, send, onLeaveRoom }) {
   let raf = requestAnimationFrame(function tick() {
     raf = requestAnimationFrame(tick);
     if (!S || S.phase !== 'question' || !S.q.dur) { bar.style.width = '0%'; return; }
-    const left = S.paused ? S.left : S.pe + (off || 0) - Date.now();
+    const left = S.late ? 0 : S.hold ? S.q.dur : S.paused ? S.left : S.pe + (off || 0) - Date.now();
     bar.style.width = Math.max(0, Math.min(100, (left / S.q.dur) * 100)) + '%';
     bar.classList.toggle('hurry', left < 5000);
   });
