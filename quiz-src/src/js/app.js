@@ -68,14 +68,26 @@ function startTV() {
     const write = () => { lastSave = Date.now(); store('qz-host', s); store('qz-used', s.used); };
     if (Date.now() - lastSave > 500) write(); else saveTimer = setTimeout(write, 500);
   };
+  // Pictures and music are fetched one question ahead. The clock waits for them.
+  const media = new Map();
+  const fetchMedia = (q) => {
+    if (!q || (!q.clip && !q.pic)) return true;
+    const id = q.clip || q.pic;
+    if (!media.has(id)) {
+      const got = (ok) => { if (ok) media.set(id, true); else media.delete(id); };
+      media.set(id, false);
+      if (q.clip) Promise.resolve(preloadClip(q.clip)).then(got, () => got(false));
+      else { const im = new Image(); im.onload = () => got(true); im.onerror = () => got(false); im.src = `pictures/${q.pic}.jpg`; }
+    }
+    return media.get(id) === true;
+  };
   // The clip to read out now, with the next one fetched ahead of time.
   const voiceNow = () => {
     const S = host.S, r = S.plan && S.plan[S.ri];
     if (!r) return null;
     const next = r.qs[S.qi + 1] || (S.plan[S.ri + 1] && S.plan[S.ri + 1]);
     if (next) preloadVoice(next.say);
-    if (next && next.clip) preloadClip(next.clip);
-    if (next && next.pic) new Image().src = `pictures/${next.pic}.jpg`;
+    if (next) fetchMedia(next);
     return S.phase === 'round' ? r.say : S.phase === 'ready' && S.cur ? S.cur.q.say : null;
   };
   loadVoice();
@@ -85,6 +97,7 @@ function startTV() {
     onSave: save,
     voiceMs,
     audio: () => audioReady() && !isMuted(),
+    mediaReady: fetchMedia,
   });
   if (!fresh && roster.length) host.setRoster(roster);
   if (reset) host.reset();

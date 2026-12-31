@@ -36,7 +36,7 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 export function mountTV(root, { joinUrl, displayUrl, room }) {
   let say = null, S = null, scene = '', sub = '', raf = 0, lastSec = -1, stripSig = '', seatSig = '', timers = [];
-  let net = { up: 0, total: 0 };
+  let net = { up: 0, total: 0 }, opened = false;
   const later = (fn, ms) => { const id = setTimeout(fn, ms); timers.push(id); return id; };
   const clearLater = () => { timers.forEach(clearTimeout); timers = []; };
   const byKey = (k) => S.players.find((p) => p.k === k);
@@ -202,6 +202,7 @@ export function mountTV(root, { joinUrl, displayUrl, room }) {
   function patchQuestion(s) {
     if (sub !== s.phase) {
       sub = s.phase;
+      opened = false;
       if (s.phase === 'ready') showReady(s);
       else if (s.phase === 'question') showWaiting(s);
       else {
@@ -209,6 +210,9 @@ export function mountTV(root, { joinUrl, displayUrl, room }) {
         showReveal(s);
       }
     }
+    if (s.phase === 'question' && !s.hold && !opened) { opened = true; startClock(s); }
+    const wait = $('.asknow', root);
+    if (wait) wait.classList.toggle('hold', !!s.hold);
     renderStrip(s);
   }
 
@@ -223,6 +227,10 @@ export function mountTV(root, { joinUrl, displayUrl, room }) {
     const what = { num: 'Type your best guess on your phone. <b>Closest wins.</b>', vote: 'Vote on your phone' }[s.q.type] || 'Answer on your phone';
     $('.scene.q', root).classList.add('asking');
     $('#qopts', root).innerHTML = `<div class="asknow">${emojiHtml('📱')}<div><p>${what}</p><span id="lockedIn"></span></div></div>`;
+  }
+
+  // Once every phone has its buttons up.
+  function startClock(s) {
     sfx.open();
     if (s.q.clip) { music(null); playClip(s.q.clip); $('.listen', root).classList.add('on'); } else music('think');
     // The picture pulls back over most of the time allowed. A TV that joins
@@ -391,7 +399,7 @@ export function mountTV(root, { joinUrl, displayUrl, room }) {
     const live = S.phase === 'question';
     timer.classList.toggle('on', live);
     if (!live) { lastSec = -1; return; }
-    const left = Math.max(0, S.paused ? S.left : S.pe - Date.now());
+    const left = S.hold ? S.q.dur : S.late ? 0 : Math.max(0, S.paused ? S.left : S.pe - Date.now());
     const frac = S.q.dur ? Math.min(1, left / S.q.dur) : 0;
     $('#tarc', root).style.strokeDashoffset = String(100 - frac * 100);
     const sec = Math.ceil(left / 1000);

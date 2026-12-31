@@ -5,7 +5,7 @@ import { buildGame, LENGTHS } from './questions.js';
 import { CAST } from './avatars.js';
 import { uid, clamp, cleanName, playerKey, has, COLOURS } from './util.js';
 
-const T = { round: 5200, readyMin: 3200, readyMax: 7000, reveal: 9000, revealLong: 11500, scores: 10500, grace: 900 };
+const T = { round: 5200, readyMin: 3200, readyMax: 7000, reveal: 9000, revealLong: 11500, scores: 10500, grace: 900, hold: 9000, late: 2500 };
 const TIMER = { mc: 20000, tf: 12000, num: 30000, vote: 25000 };
 const PACE = { relaxed: 1.5, normal: 1, quick: 0.7 };
 const NUM_POINTS = [1000, 750, 550, 400, 300, 250];
@@ -17,7 +17,7 @@ export const REACTIONS = ['😂', '👏', '🔥', '😱', '❤️', '🎉', '�
 const newStats = () => ({ right: 0, wrong: 0, best: 0, fastest: 0, votes: 0, numWins: 0, jokerGain: 0 });
 
 export class GameHost {
-  constructor({ room, roster = [], snapshot = null, used = [], now = () => Date.now(), rand = Math.random, speed = 1, onState = () => {}, onSave = () => {}, voiceMs = () => 0, audio = () => false, month = () => new Date().getMonth() + 1 }) {
+  constructor({ room, roster = [], snapshot = null, used = [], now = () => Date.now(), rand = Math.random, speed = 1, onState = () => {}, onSave = () => {}, voiceMs = () => 0, audio = () => false, mediaReady = () => true, month = () => new Date().getMonth() + 1 }) {
     this.now = now;
     this.rand = rand;
     this.speed = speed;
@@ -25,6 +25,7 @@ export class GameHost {
     this.onSave = onSave;
     this.voiceMs = voiceMs;
     this.audio = audio; // how long this screen will take to read a clip out (0: it can't)
+    this.mediaReady = mediaReady; // whether the picture or music for a question has arrived
     this.month = month;
     // When each question was last asked. Saves from before this kept only the
     // ids, so those count as asked just now.
@@ -96,7 +97,11 @@ export class GameHost {
   handle(m) {
     if (!m || typeof m !== 'object' || typeof m.pid !== 'string' || m.pid.length > 40) return;
     const p = this._byPid(m.pid);
-    if (p) p.seen = this.now();
+    if (p) {
+      p.seen = this.now();
+      // Newer phones say which question they are showing the buttons for.
+      if (typeof m.g === 'number') { p.acks = true; p.got = m.g; }
+    }
     switch (m.t) {
       case 'hi':
         if (Array.isArray(m.roster) && !this.S.roster.length) this.setRoster(m.roster);
@@ -167,9 +172,17 @@ export class GameHost {
     } else if (!c.vopts.includes(a)) return;
     const j = !!m.j && p.joker && q.type !== 'vote';
     if (j) p.joker = false;
-    c.answers[p.key] = { a, at: Math.max(0, this.now() - c.startedAt), j };
+    c.answers[p.key] = { a, at: this._took(c, m), j };
     this.events.push({ e: 'lock', k: p.key, j });
     this._changed(true);
+  }
+
+  // How long someone took. A phone on slow Wi-Fi gets the question late and
+  // its answer arrives late, so go by the phone's own count of how long the
+  // buttons were on show, as long as it makes sense.
+  _took(c, m) {
+    const here = c.hold ? 0 : Math.max(0, this.now() - c.startedAt);
+    return Number.isFinite(m.ms) && m.ms >= 0 && !c.hold ? Math.min(here, m.ms) : here;
   }
 
   _control(p, m) {
@@ -317,7 +330,16 @@ export class GameHost {
     if (c.q.type === 'vote') c.vopts = S.players.map((p) => p.key);
     c.startedAt = this.now();
     c.dur = ms / this.speed;
+    c.hold = !this._allReady();
+    c.late = false;
     this._phase('question', ms);
+  }
+
+  // The clock waits until every phone has its buttons up and this screen has
+  // the picture or music, so a slow connection doesn't eat into the time.
+  _allReady() {
+    const S = this.S;
+    return this.mediaReady(S.cur.q) && !S.players.some((p) => p.acks && this._on(p) && p.got !== S.qn && !S.cur.answers[p.key]);
   }
 
   _allAnswered() {
@@ -451,7 +473,19 @@ export class GameHost {
   // Called a few times a second by the TV page.
   tick() {
     const S = this.S, now = this.now();
-    if (!S.paused && S.pe && now >= S.pe) this._advance();
+    if (S.phase === 'question' && S.cur.hold && !S.paused) {
+      if (this._allReady() || this._allAnswered() || now - S.ps > T.hold / this.speed) {
+        S.cur.hold = false;
+        S.ps = S.cur.startedAt = now;
+        S.pe = now + S.cur.dur;
+        this._changed(true);
+      } else if (now - this.lastSent > 700) this.dirty = true;
+    } else if (S.phase === 'question' && !S.paused && now >= S.pe && !S.cur.closing && !S.cur.late && S.players.some((p) => p.acks && this._on(p) && !S.cur.answers[p.key])) {
+      // Time is up: give answers already on their way a moment to land.
+      S.cur.late = true;
+      S.pe = now + T.late / this.speed;
+      this._changed();
+    } else if (!S.paused && S.pe && now >= S.pe) this._advance();
     else if (S.phase === 'question' && !S.paused && !S.cur.closing && this._allAnswered()) {
       S.cur.closing = true;
       S.pe = Math.min(S.pe, now + T.grace / this.speed);
@@ -490,6 +524,8 @@ export class GameHost {
       if (S.phase !== 'ready') {
         pub.q.opts = q.type === 'vote' ? c.vopts : q.opts;
         pub.q.dur = c.dur;
+        if (S.phase === 'question' && c.hold) pub.hold = true;
+        if (S.phase === 'question' && c.late) pub.late = true;
         pub.ans = Object.keys(c.answers);
         pub.jok = Object.keys(c.answers).filter((k) => c.answers[k].j);
       }
