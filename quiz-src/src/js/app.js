@@ -47,13 +47,13 @@ function wakeLock() {
 function startTV() {
   document.body.classList.add('is-tv');
   startSnow($('#snow'), 46);
-  let room = store('qz-room');
-  if (!cleanCode(room)) { room = makeRoomCode(); store('qz-room', room); }
+  let room = store('qz-room3');
+  if (!cleanCode(room)) { room = makeRoomCode(); store('qz-room3', room); }
   const given = parseRoster(hp.get('names'));
   if (given.length) store('qz-roster', given);
   if (hp.toString()) { try { history.replaceState(null, '', location.pathname + location.search); } catch {} }
   const roster = given.length ? given : store('qz-roster') || [];
-  const snap = store('qz-host');
+  const snap = store('qz-host3');
   const fresh = snap && snap.room === room && Date.now() - snap.at < 3 * HOUR ? snap : null;
   const reset = hp.get('reset') === '1';
   const speed = Math.max(0.2, Number(params.get('speed')) || 1);
@@ -65,7 +65,7 @@ function startTV() {
   const save = (s) => {
     // Phase changes arrive in bursts; write at most a couple of times a second.
     clearTimeout(saveTimer);
-    const write = () => { lastSave = Date.now(); store('qz-host', s); store('qz-used', s.used); };
+    const write = () => { lastSave = Date.now(); store('qz-host3', s); store('qz-used', s.used); };
     if (Date.now() - lastSave > 500) write(); else saveTimer = setTimeout(write, 500);
   };
   // Pictures and music are fetched one question ahead. The clock waits for them.
@@ -105,7 +105,7 @@ function startTV() {
   window.__host = host;
   host.send();
   setInterval(() => host.tick(), 200);
-  addEventListener('pagehide', () => store('qz-host', host.snapshot()));
+  addEventListener('pagehide', () => store('qz-host3', host.snapshot()));
 
   // The TV app allows sound straight away. Browsers wait for a button press.
   unlockAudio();
